@@ -47,3 +47,10 @@ hpa:
   minReplicas: 2
   maxReplicas: 4
   targetCPUUtilizationPercentage: 70
+
+# 클러스터 안 방화벽(Calico). 기본 거부 후 필요한 흐름만 연다: Ingress → frontend·backend, backend → DB
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx
+  dbCidr: ""   # 필수: <db_ip>/32 (VR 포트포워딩 주소, deploy-app.sh가 terraform output으로 채움)
+  dbPort: 5432

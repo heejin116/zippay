@@ -1,0 +1,74 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $db := required "networkPolicy.dbCidr가 필요하다 (<db_ip>/32)" .Values.networkPolicy.dbCidr }}
+# 1) 기본 거부: zippay 네임스페이스의 모든 파드는 명시적으로 허용한 것 외에 주고받지 않는다
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels: {{- include "zippay.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# 2) DNS: 클러스터 DNS(kube-system)만
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  labels: {{- include "zippay.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# 3) frontend: Ingress 컨트롤러에서만 받는다
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+  labels: {{- include "zippay.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-frontend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.frontend.port }} }
+---
+# 4) backend: Ingress 컨트롤러에서만 받고, 나가는 건 DB(5432)만
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+  labels: {{- include "zippay.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-backend
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.backend.port }} }
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ $db }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.networkPolicy.dbPort }} }
+{{- end }}

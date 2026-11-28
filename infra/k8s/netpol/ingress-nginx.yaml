@@ -1,0 +1,26 @@
+# 클러스터 입구: ingress-nginx 컨트롤러는 lb VM에서 오는 요청만 받는다.
+# ${LB_SOURCE_CIDR}는 bootstrap.sh가 terraform output lb_ip(static NAT, lb가 나갈 때의 출발지)로 채운다.
+# hostNetwork 파드(node-exporter)와 노드 자체 트래픽(kubelet probe)에는 적용되지 않는다(Calico 기본 동작).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-from-lb-only
+  namespace: ingress-nginx
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ingress-nginx
+      app.kubernetes.io/component: controller
+  policyTypes: [Ingress]
+  ingress:
+    # 서비스 트래픽: lb만 (NodePort 30080 → 컨테이너 80)
+    - from:
+        - ipBlock:
+            cidr: ${LB_SOURCE_CIDR}
+      ports:
+        - protocol: TCP
+          port: 80
+    # Ingress 객체 검증 웹훅: API 서버(control 노드)가 호출한다. 출발지가 노드·터널 주소라 포트로만 좁힌다
+    - ports:
+        - protocol: TCP
+          port: 8443

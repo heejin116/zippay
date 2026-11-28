@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# K8s 단계 ②·⑤: 클러스터 기본 구성 (metrics-server, ingress-nginx, node-exporter)
+# K8s 단계 ②·⑤·⑥: 클러스터 기본 구성 (metrics-server, ingress-nginx, node-exporter, 입구 NetworkPolicy)
 # 실행 위치: 본인 Mac (VPN 연결, KUBECONFIG=~/.kube/zippay-k8s.conf). 여러 번 실행해도 같은 결과(helm upgrade --install).
 # 버전은 W12 실습에서 검증한 값으로 고정한다.
 set -euo pipefail
@@ -30,6 +30,11 @@ echo "== node-exporter ${NODE_EXPORTER_CHART_VERSION} (worker만, lb Prometheus�
 helm upgrade --install node-exporter prometheus-community/prometheus-node-exporter \
   -n monitoring --create-namespace --version "${NODE_EXPORTER_CHART_VERSION}" \
   -f values/node-exporter.yaml --wait --timeout 5m
+
+echo "== NetworkPolicy (ingress-nginx는 lb에서만)"
+# lb가 앱 계층으로 나갈 때의 출발지 = static NAT 공인 IP. 다르게 보이면 LB_SOURCE_CIDR로 덮어쓴다
+LB_SOURCE_CIDR="${LB_SOURCE_CIDR:-$(terraform -chdir=../terraform output -raw lb_ip)/32}"
+sed "s|\${LB_SOURCE_CIDR}|${LB_SOURCE_CIDR}|" netpol/ingress-nginx.yaml | kubectl apply -f -
 
 echo "== 확인"
 kubectl get pods -n ingress-nginx -o wide

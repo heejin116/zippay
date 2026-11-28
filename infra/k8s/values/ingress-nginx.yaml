@@ -18,6 +18,10 @@ controller:
     nodePorts:
       http: 30080 # 고정 — lb upstream과 VR Egress에 이 번호를 쓴다
     enableHttps: false # TLS는 lb에서 종료한다
+    # Local: NodePort로 들어온 요청을 그 노드의 컨트롤러 파드로만 보내 출발지 IP(lb)를 보존한다.
+    # Cluster(기본)면 다른 노드로 넘길 때 SNAT되어 출발지가 노드 IP로 바뀌고, NetworkPolicy로 "lb만 허용"을 걸 수 없다.
+    # 컨트롤러가 노드마다 1개라 두 worker 모두 응답한다. drain된 노드는 응답하지 않고 lb가 다른 노드로 보낸다.
+    externalTrafficPolicy: Local
   resources:
     requests:
       cpu: 100m

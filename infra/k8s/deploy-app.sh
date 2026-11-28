@@ -15,6 +15,7 @@ helm upgrade --install zippay ../helm/zippay -n zippay \
   --set image.repository="$IMAGE_REPO" \
   --set image.tag="$IMAGE_TAG" \
   --set backend.dbUrl="jdbc:postgresql://${DB_IP}:5432/zippay" \
+  --set networkPolicy.dbCidr="${DB_IP}/32" \
   --wait --timeout 5m
 echo "배포 완료: $(( $(date +%s) - start ))초 (모든 파드 Ready까지)"
 kubectl -n zippay get pods -o wide
