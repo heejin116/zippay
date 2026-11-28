@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { isApiError } from '../api/client'
-import { useCharge, useWallet, type Wallet } from '../api/wallets'
+import { useCharge, useWallet, useWalletEntries, type LedgerTransactionType, type Wallet } from '../api/wallets'
 import { Button, Card, ErrorMessage, Field, Spinner } from '../components/ui'
 import { CURRENCY_NAME, formatMoney } from '../lib/money'
 
@@ -33,11 +33,7 @@ export function WalletDetailPage() {
 
       <ChargeForm wallet={w} />
 
-      <section>
-        <h3 className="mb-3 text-sm font-semibold">거래 내역</h3>
-        {/* TODO: 원장 조회 API(GET /api/wallets/{id}/entries 등)가 생기면 분개 테이블(일시·유형·금액·balance_after)로 교체 */}
-        <Card className="text-center text-sm text-neutral-500">거래 내역이 없습니다.</Card>
-      </section>
+      <EntryHistory wallet={w} />
     </div>
   )
 }
@@ -102,6 +98,70 @@ function ChargeForm({ wallet }: { wallet: Wallet }) {
         )}
       </div>
     </Card>
+  )
+}
+
+const TYPE_LABEL: Record<LedgerTransactionType, string> = { CHARGE: '충전', TRANSFER: '송금' }
+
+const dateTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'medium' })
+
+/** 원장(지갑 분개)을 그대로 보여 준다. 잔액 열은 재계산이 아니라 분개의 balance_after */
+function EntryHistory({ wallet }: { wallet: Wallet }) {
+  const entries = useWalletEntries(wallet.id)
+
+  return (
+    <section>
+      <h3 className="mb-3 text-sm font-semibold">거래 내역</h3>
+      {entries.isPending ? (
+        <Spinner />
+      ) : entries.isError ? (
+        <ErrorMessage error={entries.error} />
+      ) : entries.data.pages[0].items.length === 0 ? (
+        <Card className="text-center text-sm text-neutral-500">거래 내역이 없습니다.</Card>
+      ) : (
+        <Card className="p-0">
+          <table className="w-full text-sm">
+            <thead className="border-b border-neutral-200 text-left text-neutral-500">
+              <tr>
+                <th className="px-5 py-3 font-medium">일시</th>
+                <th className="px-5 py-3 font-medium">유형</th>
+                <th className="px-5 py-3 text-right font-medium">금액</th>
+                <th className="px-5 py-3 text-right font-medium">거래 후 잔액</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {entries.data.pages.flatMap((page) =>
+                page.items.map((e) => (
+                  <tr key={e.entryId}>
+                    <td className="px-5 py-3 text-neutral-500 tabular-nums">{dateTime.format(new Date(e.createdAt))}</td>
+                    <td className="px-5 py-3">{TYPE_LABEL[e.type]}</td>
+                    <td
+                      className={`px-5 py-3 text-right tabular-nums ${e.amount.startsWith('-') ? 'text-red-600' : 'text-green-700'}`}
+                    >
+                      {e.amount.startsWith('-') ? '' : '+'}
+                      {formatMoney(e.amount, e.currency)}
+                    </td>
+                    <td className="px-5 py-3 text-right tabular-nums">{formatMoney(e.balanceAfter, e.currency)}</td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+          {entries.hasNextPage && (
+            <div className="border-t border-neutral-200 p-3 text-center">
+              <button
+                type="button"
+                className="text-sm font-medium text-neutral-600 hover:text-neutral-900 disabled:opacity-50"
+                disabled={entries.isFetchingNextPage}
+                onClick={() => entries.fetchNextPage()}
+              >
+                {entries.isFetchingNextPage ? '불러오는 중…' : '더 보기'}
+              </button>
+            </div>
+          )}
+        </Card>
+      )}
+    </section>
   )
 }
 

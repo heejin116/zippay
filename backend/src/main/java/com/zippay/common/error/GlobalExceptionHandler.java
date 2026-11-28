@@ -24,6 +24,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -150,6 +151,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) {
         return ResponseEntity.badRequest().body(new ApiError(400, "INVALID_INPUT", "요청 본문을 읽을 수 없습니다."));
+    }
+
+    // 400: 쿼리 파라미터 범위 오류 (거래내역 size·before 등)
+    @ExceptionHandler(InvalidQueryParameterException.class)
+    public ResponseEntity<ApiError> handleInvalidQueryParameter(InvalidQueryParameterException e) {
+        return ResponseEntity.badRequest().body(new ApiError(400, "INVALID_INPUT", e.getMessage()));
+    }
+
+    // 400: 경로·쿼리 파라미터 타입 불일치 (예: size=abc). 기본 처리에 맡기면 ApiError 형식이 아닌 본문이 나간다
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.badRequest().body(new ApiError(400, "INVALID_INPUT", e.getName() + " 값의 형식이 올바르지 않습니다."));
     }
 
     // 500: 원장 구조 위반은 입력 오류가 아니라 서버 로직 버그다. 내부 메시지는 응답에 싣지 않고 로그로만 남긴다
