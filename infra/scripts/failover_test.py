@@ -8,6 +8,7 @@ MODE (장애 종류)
     vm    : web VM 한 대의 백엔드 컨테이너 중단(STOP_AT) → 재기동(START_AT)          [기본]
     pod   : 백엔드 파드 1개 삭제(STOP_AT) → K8s가 새 파드를 띄워 Ready 2/2가 될 때까지
     drain : worker 노드 1대 drain(STOP_AT) → uncordon(START_AT). 파드가 남은 노드로 옮겨진다
+    watch : 장애 없이 요청만 보낸다. 다른 터미널에서 배포(재배포·롤백)하는 동안 실패를 잴 때
 PROBE (요청 종류)
     get  : GET  /api/users/me (로그인 없이 → 401)                                     [기본]
     post : POST /api/auth/login (없는 계정 → 401). lb는 POST를 다른 서버로 재시도하지 않아 결제 요청의 실패를 본다
@@ -76,7 +77,9 @@ def backend_ready():  # Ready인 백엔드 파드 수
                if p["metadata"].get("deletionTimestamp") is None
                and any(c["type"] == "Ready" and c["status"] == "True" for c in p["status"].get("conditions", [])))
 
-if MODE == "vm":
+if MODE == "watch":
+    target_name, TARGET_IP = "-", "-"
+elif MODE == "vm":
     target_name = sys.argv[1] if len(sys.argv) > 1 else g["web"][0][0]
     TARGET_IP = dict(g["web"])[target_name]
 else:  # pod·drain: 기본 대상은 k8s-w1 (인자로 다른 worker IP)
@@ -104,6 +107,8 @@ def wait_recovered(label):  # 백엔드 Ready 파드 수가 장애 전으로 돌
         time.sleep(0.5)
 
 def scheduler():
+    if MODE == "watch":
+        return
     time.sleep(STOP_AT)
     if MODE == "vm":
         ssh(f"{COMPOSE} stop backend", f"{target_name} 백엔드 중단")
@@ -154,6 +159,8 @@ stop_done = next((e[0] for e in events if re.search("중단 완료|삭제 요청
 start_done = next((e[0] for e in events if re.search("재기동 완료|uncordon", e[1])), START_AT)
 slow = max(rows, key=lambda r: r[3])
 print("\n== 이벤트"); [print(f"  {t:6.2f}s  {e}") for t, e in events]
+if MODE == "watch" and fails:  # 배포 중 실패 구간을 시각으로도 (배포 로그와 맞춰 보기)
+    print(f"  첫 실패 {datetime.fromtimestamp(t0 + fails[0][0]):%H:%M:%S} · 마지막 실패 {datetime.fromtimestamp(t0 + fails[-1][0]):%H:%M:%S}")
 print(f"\n== 요청 {len(rows)}건 · 성공 {len(rows)-len(fails)} · 실패 {len(fails)}")
 if fails:
     print(f"  실패 구간: {fails[0][0]}s ~ {fails[-1][0]}s, 코드 {Counter(r[1] for r in fails)}")
@@ -161,7 +168,9 @@ print(f"  최장 응답: {slow[3]:.3f}s ({slow[0]}s 시점, {slow[2] or '-'})")
 print(f"  응답한 upstream — 장애 전: {dict(phase(0, stop_done))}")
 print(f"                    장애 중: {dict(phase(stop_done, start_done))}")
 print(f"                    복구 후: {dict(phase(start_done, DURATION))}")
-if MODE == "vm":
+if MODE == "watch":
+    pass
+elif MODE == "vm":
     back = next((r[0] for r in rows if r[0] > start_done and TARGET_IP in r[2]), None)
     print(f"  재기동 후 {target_name}가 다시 응답하기까지: {round(back - start_done, 2) if back else '측정 구간 안에 없음'}s")
 else:
