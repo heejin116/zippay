@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Currency } from '../lib/money'
 import { api, apiRaw } from './client'
 
@@ -21,15 +21,45 @@ export type Charge = {
 
 export type ChargeResult = Charge & { replayed: boolean }
 
+export type LedgerTransactionType = 'CHARGE' | 'TRANSFER'
+
+/** 지갑 거래내역 1줄 = 지갑 분개 1줄 */
+export type WalletEntry = {
+  entryId: number
+  transactionId: number
+  type: LedgerTransactionType
+  currency: Currency
+  /** 부호 있는 금액 (+입금 / −출금) */
+  amount: string
+  /** 이 분개 직후 잔액 */
+  balanceAfter: string
+  createdAt: string
+}
+
+export type WalletEntryPage = {
+  items: WalletEntry[]
+  /** 다음 요청의 before. null이면 마지막 페이지 */
+  nextCursor: number | null
+}
+
 export const walletKeys = {
   all: ['wallets'] as const,
   detail: (id: number) => ['wallets', id] as const,
+  // ['wallets'] 접두사 아래에 둔다 → 충전·송금 후 지갑 쿼리 무효화에 거래내역도 함께 갱신된다
+  entries: (id: number) => ['wallets', id, 'entries'] as const,
 }
+
+const ENTRY_PAGE_SIZE = 20
 
 export const walletApi = {
   list: () => api<Wallet[]>('/wallets'),
   get: (id: number) => api<Wallet>(`/wallets/${id}`),
   open: (currency: Currency) => api<Wallet>('/wallets', { method: 'POST', body: { currency } }),
+  entries: (walletId: number, before?: number) => {
+    const params = new URLSearchParams({ size: String(ENTRY_PAGE_SIZE) })
+    if (before !== undefined) params.set('before', String(before))
+    return api<WalletEntryPage>(`/wallets/${walletId}/entries?${params}`)
+  },
   /** amount는 문자열 그대로 보낸다 (Number 변환 시 정밀도 손실) */
   charge: async (walletId: number, amount: string, idempotencyKey: string): Promise<ChargeResult> => {
     const res = await apiRaw<Charge>(`/wallets/${walletId}/charges`, {
@@ -50,6 +80,17 @@ export function useWallet(id: number) {
     queryKey: walletKeys.detail(id),
     queryFn: () => walletApi.get(id),
     enabled: Number.isInteger(id) && id > 0,
+  })
+}
+
+/** 최신순 거래내역. 다음 페이지는 서버가 준 커서(분개 id)로 이어 받는다 */
+export function useWalletEntries(walletId: number) {
+  return useInfiniteQuery({
+    queryKey: walletKeys.entries(walletId),
+    queryFn: ({ pageParam }) => walletApi.entries(walletId, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: Number.isInteger(walletId) && walletId > 0,
   })
 }
 
