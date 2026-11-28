@@ -1,18 +1,12 @@
 # ingress-nginx: 클러스터 입구. lb VM(격리망)이 worker 노드의 NodePort로 보낸다.
 # 이 환경은 LoadBalancer 타입이 <pending>으로 고정이라 NodePort를 쓴다(W11·W12).
 controller:
-  # 1개면 그 Pod가 있는 노드가 죽을 때 입구가 끊긴다 → 2개를 노드마다 하나씩
-  replicaCount: 2
-  topologySpreadConstraints:
-    - maxSkew: 1
-      topologyKey: kubernetes.io/hostname
-      whenUnsatisfiable: DoNotSchedule
-      # 기본값(Ignore)이면 taint가 붙은 control·drain된 노드도 개수에 넣어 남은 노드에 다시 뜨지 못한다
-      nodeTaintsPolicy: Honor
-      labelSelector:
-        matchLabels:
-          app.kubernetes.io/name: ingress-nginx
-          app.kubernetes.io/component: controller
+  # DaemonSet: worker마다 항상 1개. drain은 DaemonSet 파드를 쫓아내지 않아(--ignore-daemonsets) 비워진 노드에서도
+  # 입구가 살아 있고, 백엔드는 Service가 다른 노드로 넘긴다. Deployment(2개)일 때는 drain된 노드의 컨트롤러가
+  # 다른 노드로 옮겨 가 돌아오지 않았고, Local 정책 때문에 그 노드의 30080이 패킷을 버려
+  # lb가 10초마다 2초씩 기다리는 지연이 생겼다(11/28 drain 측정, 최장 2.14초)
+  kind: DaemonSet
+  # control 노드에는 올리지 않는다(차트 기본 toleration 없음 → control의 NoSchedule taint로 제외)
   service:
     type: NodePort
     nodePorts:

@@ -11,14 +11,17 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{ $repo }}/zippay-{{ .app }}:{{ $tag }}
 {{- end }}
 
-{{/* 두 worker에 나눠 배치. 기본값(Ignore)이면 drain·장애로 taint가 붙은 노드도 개수에 넣어
-     남은 노드에 다시 뜨지 못하므로 nodeTaintsPolicy: Honor로 그런 노드를 계산에서 뺀다 */}}
+{{/* 두 worker에 나눠 배치.
+     - nodeTaintsPolicy: Honor — 기본값(Ignore)이면 drain·장애로 taint가 붙은 노드도 개수에 넣어 남은 노드에 다시 뜨지 못한다
+     - matchLabelKeys: pod-template-hash — 같은 버전(ReplicaSet)의 파드끼리만 센다. 없으면 롤링 중 옛 파드가 계산에 끼어
+       새 파드가 한 노드에 몰린다(11/28 rollout restart 후 6개 전부 w1에 몰린 것을 확인) */}}
 {{- define "zippay.spread" -}}
 topologySpreadConstraints:
   - maxSkew: 1
     topologyKey: kubernetes.io/hostname
     whenUnsatisfiable: DoNotSchedule
     nodeTaintsPolicy: Honor
+    matchLabelKeys: ["pod-template-hash"]
     labelSelector:
       matchLabels:
         app.kubernetes.io/name: {{ . }}
