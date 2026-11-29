@@ -29,3 +29,34 @@ scrape_configs:
       - targets: ["{{ hostvars[h].private_ip }}:{{ node_exporter_port }}"]   # 같은 격리망 — 사설 IP로 직접
         labels: { host: {{ h.split('-')[0] }} }
 {% endfor %}
+
+  # ---- 합성 요청(blackbox_exporter, lb 로컬 :9115) — SLI와 장애 탐지 ----
+  # api_db: lb nginx(https) → K8s → backend → DB 전 구간을 15초마다 POST 로그인(401이면 성공)
+  - job_name: blackbox_http
+    scrape_interval: 15s
+    metrics_path: /probe
+    static_configs:
+      - targets: ["https://127.0.0.1/api/auth/login"]
+        labels: { probe: api_db, module: zippay_api_db }
+      - targets: ["https://127.0.0.1/"]
+        labels: { probe: web, module: zippay_web }
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [module], target_label: __param_module }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "localhost:9115" }
+
+  # pg: DB별 PostgreSQL 포트 연결(같은 격리망, 사설 IP). 프로세스만 죽은 경우를 잡는다
+  - job_name: blackbox_pg
+    scrape_interval: 15s
+    metrics_path: /probe
+    params: { module: [pg_tcp] }
+    static_configs:
+{% for h in groups['db'] %}
+      - targets: ["{{ hostvars[h].private_ip }}:5432"]
+        labels: { probe: pg, host: {{ h.split('-')[0] }} }
+{% endfor %}
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "localhost:9115" }

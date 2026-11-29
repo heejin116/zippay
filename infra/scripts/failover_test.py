@@ -25,7 +25,7 @@ PROBE (요청 종류)
 성공 판정: 401(백엔드가 응답) 또는 200. 그 외(502/503/504/000)는 실패.
 drain 후에는 파드가 한 노드에 몰려 있다 → 끝나면 kubectl -n zippay rollout restart deploy, ingress-nginx도 같이.
 """
-import csv, json, os, re, subprocess, sys, threading, time
+import csv, json, os, re, subprocess, sys, threading, time, urllib.request
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -128,6 +128,21 @@ def wait_recovered(label):  # 백엔드 Ready 파드 수가 장애 전으로 돌
             mark(f"{label} (백엔드 Ready {WANT}/{WANT})"); return
         time.sleep(0.5)
 
+# 알림 탐지 시각: lb의 Prometheus 알림 API를 1초마다 보고 처음 FIRING이 된 알림을 기록한다(장애 탐지 시간)
+WATCH_ALERTS = {"ZippayApiDown", "PostgresDown", "InstanceDown"}
+def alert_watcher():
+    seen = set()
+    while time.time() - t0 < DURATION:
+        try:
+            with urllib.request.urlopen(f"http://{LB_IP}:9090/api/v1/alerts", timeout=2) as r:
+                for a in json.load(r)["data"]["alerts"]:
+                    key = (a["labels"].get("alertname"), a["labels"].get("host", ""))
+                    if a["state"] == "firing" and key[0] in WATCH_ALERTS and key not in seen:
+                        seen.add(key); mark(f"알림 FIRING: {key[0]} {key[1]}".rstrip())
+        except Exception:
+            pass
+        time.sleep(1)
+
 def scheduler():
     if MODE == "watch":
         return
@@ -181,6 +196,8 @@ out = ROOT / "evidence" / f"{datetime.now():%Y%m%d_%H%M%S}_failover_{MODE}_{PROB
 out.parent.mkdir(exist_ok=True)
 rows = []
 threading.Thread(target=scheduler, daemon=True).start()
+if MODE in ("db", "vm", "drain"):
+    threading.Thread(target=alert_watcher, daemon=True).start()
 print(f"LB {LB_IP} · MODE={MODE} PROBE={PROBE} · 대상 {target_name}({TARGET_IP}) · {STOP_AT}s 장애 / {START_AT}s 복구 / {DURATION}s")
 while (el := time.time() - t0) < DURATION:
     code, rt, up = probe()
@@ -215,6 +232,8 @@ elif MODE == "db":
     back_ok = next((r[0] + r[3] for r in rows if first_fail is not None and r[0] > first_fail and ok(r[1])), None)
     late = [r for r in rows if back_ok and r[0] > back_ok and not ok(r[1])]
     promoted = next((e[0] for e in events if "승격 완료" in e[1]), None)
+    detected = next((e[0] for e in events if "알림 FIRING" in e[1]), None)
+    print(f"  장애 → 알림 FIRING(탐지): {round(detected - STOP_AT, 2) if detected else '측정 구간 안에 없음'}s")
     print(f"  장애 → 승격 완료: {round(promoted - STOP_AT, 2) if promoted else '-'}s (승격 명령까지 대기 {PROMOTE_DELAY}s 포함)")
     if first_fail is None:
         # 실패 대신 기다린 요청: 커넥션 풀이 죽은 연결을 버리고 새 primary가 생길 때까지 다시 연결을 시도한다

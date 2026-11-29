@@ -255,6 +255,13 @@
         mode: "0600"
       no_log: true
 
+    - name: lb(blackbox)의 PostgreSQL 포트 확인 허용 (연결만, 인증은 pg_hba에서 거부)
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        port: "5432"
+        src: "{{ lb_private_ip }}"
+
     - name: DB끼리 5432 허용 (복제, 격리망 사설 IP)
       community.general.ufw:
         rule: allow
@@ -497,7 +504,32 @@
     - name: 알림 룰 디렉터리
       ansible.builtin.file: {path: /etc/prometheus/rules, state: directory, mode: "0755"}
 
-    - name: 알림 룰 (up == 0, 1분)
+    # 합성 요청으로 SLI를 모으고 장애를 탐지한다(사용자 트래픽이 없는 실습 환경이라 실제 요청 대신)
+    - name: blackbox_exporter 설치
+      ansible.builtin.apt:
+        name: prometheus-blackbox-exporter
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: blackbox 모듈 설정
+      ansible.builtin.copy:
+        src: files/blackbox.yml
+        dest: /etc/prometheus/blackbox.yml
+        mode: "0644"
+        validate: prometheus-blackbox-exporter --config.file=%s --config.check
+      notify: restart blackbox
+
+    - name: blackbox_exporter는 lb 안에서만 (외부 9115 차단)
+      ansible.builtin.lineinfile:
+        path: /etc/default/prometheus-blackbox-exporter
+        regexp: "^ARGS="
+        line: 'ARGS="--config.file=/etc/prometheus/blackbox.yml --web.listen-address=127.0.0.1:9115"'
+      notify: restart blackbox
+
+    - name: blackbox_exporter 서비스
+      ansible.builtin.service: {name: prometheus-blackbox-exporter, state: started, enabled: true}
+
+    - name: 알림 룰 (인스턴스·결제 API·PostgreSQL·SLO 소진)
       ansible.builtin.copy:
         src: files/zippay-alerts.yml
         dest: /etc/prometheus/rules/zippay-alerts.yml
@@ -598,6 +630,15 @@
         mode: "0644"
       notify: restart grafana
 
+    - name: SLO 대시보드 (가용성·에러 버짓·DB 포트)
+      ansible.builtin.copy:
+        src: files/zippay-slo-dashboard.json
+        dest: "{{ grafana_dashboards_dir }}/zippay-slo.json"
+        owner: grafana
+        group: grafana
+        mode: "0644"
+      notify: restart grafana
+
     - name: 대시보드의 데이터소스 자리표시자를 고정 uid로
       ansible.builtin.replace:
         path: "{{ grafana_dashboards_dir }}/node-exporter-full.json"
@@ -621,4 +662,6 @@
       ansible.builtin.service: {name: prometheus, state: restarted}
     - name: restart grafana
       ansible.builtin.service: {name: grafana-server, state: restarted}
+    - name: restart blackbox
+      ansible.builtin.service: {name: prometheus-blackbox-exporter, state: restarted}
 

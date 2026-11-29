@@ -1,0 +1,27 @@
+# Ansible 관리 파일. blackbox_exporter 모듈 — lb에서 사용자 경로를 합성 요청으로 확인한다(SLI·장애 탐지)
+modules:
+  # SLI: lb(nginx, TLS) → K8s Ingress → backend → DB 전 구간. 없는 계정 로그인 → 401(백엔드가 DB를 조회하고 거절)
+  zippay_api_db:
+    prober: http
+    timeout: 5s
+    http:
+      method: POST
+      headers:
+        Content-Type: application/json
+      body: '{"email":"slo-probe@zippay.invalid","password":"slo-probe-wrong1!"}'
+      valid_status_codes: [401]
+      fail_if_ssl: false
+      tls_config:
+        insecure_skip_verify: true   # lb 자체 서명 인증서
+  # 첫 화면(프론트)
+  zippay_web:
+    prober: http
+    timeout: 5s
+    http:
+      valid_status_codes: [200]
+      tls_config:
+        insecure_skip_verify: true
+  # PostgreSQL 포트: VM은 살아 있고 PostgreSQL만 죽은 경우 탐지(up == 0은 node_exporter라 못 잡음)
+  pg_tcp:
+    prober: tcp
+    timeout: 3s

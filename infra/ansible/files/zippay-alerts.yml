@@ -1,11 +1,43 @@
-# Ansible 관리 파일. 알림 룰 (6주차 A7): 수집 대상이 1분 넘게 응답하지 않으면 FIRING
+# Ansible 관리 파일. 알림 룰 (6주차 A7 + SLO)
 groups:
   - name: zippay
     rules:
       - alert: InstanceDown
-        expr: up == 0
+        expr: up{job="node"} == 0
         for: 1m
         labels:
           severity: critical
         annotations:
           summary: "{{ $labels.host }}({{ $labels.instance }}) 수집 실패 1분 이상"
+
+      # 사용자 경로(lb → K8s → backend → DB) 합성 요청 실패 — 장애 탐지 시간의 기준
+      - alert: ZippayApiDown
+        expr: probe_success{probe="api_db"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "결제 API(로그인·DB 경로) 합성 요청 30초 이상 실패"
+
+      # PostgreSQL 포트 연결 실패 — 어느 DB인지(host). standby가 죽어도 이중화가 깨진 것이라 알린다
+      - alert: PostgresDown
+        expr: probe_success{probe="pg"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.host }} PostgreSQL 포트 연결 30초 이상 실패"
+
+  # SLO 99.9%(에러 버짓 0.1%). 빠른 소진: 1시간·5분 창 모두에서 버짓을 14.4배 속도로 태우면(30일 버짓의 2%를 1시간에)
+  - name: zippay-slo
+    rules:
+      - record: zippay:sli_availability:ratio_5m
+        expr: avg_over_time(probe_success{probe="api_db"}[5m])
+      - record: zippay:sli_availability:ratio_1h
+        expr: avg_over_time(probe_success{probe="api_db"}[1h])
+      - alert: ZippaySLOBurnFast
+        expr: (1 - zippay:sli_availability:ratio_1h) > (14.4 * 0.001) and (1 - zippay:sli_availability:ratio_5m) > (14.4 * 0.001)
+        labels:
+          severity: warning
+        annotations:
+          summary: "에러 버짓 빠른 소진 (1시간 가용성 {{ $value }})"
