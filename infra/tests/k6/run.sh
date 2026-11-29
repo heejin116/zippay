@@ -37,14 +37,14 @@ SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout
 
 # K8s worker IP: 인벤토리 [all:vars]의 k8s_node_ips=["a","b"] (terraform k8s_node_ips)
 k8s_ips() { grep -m1 '^k8s_node_ips=' "$INV" | grep -oE '[0-9]+(\.[0-9]+){3}'; }
-# 인벤토리 → "이름 주소 포트 계정" (격리망 DB는 VR 포트포워딩 포트)
+# 인벤토리 → "이름 주소 포트 계정 DB역할" (격리망 DB는 VR 포트포워딩 포트, DB 역할은 primary·standby, 그 외 -)
 # STAGE=k8s면 web VM은 빼고 worker 노드를 넣는다(CKS 노드 계정은 cloud)
 hosts() {
-  awk -v stage="$STAGE" '/ansible_host=/{ h=""; p=22
+  awk -v stage="$STAGE" '/ansible_host=/{ h=""; p=22; r="-"
          if (stage == "k8s" && $1 ~ /^web/) next
-         for (i = 2; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "ansible_host") h = kv[2]; if (kv[1] == "ansible_port") p = kv[2] }
-         print $1, h, p, "ubuntu" }' "$INV"
-  if [ "$STAGE" = "k8s" ]; then k8s_ips | awk '{ print "k8s-w" NR, $1, 22, "cloud" }'; fi
+         for (i = 2; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "ansible_host") h = kv[2]; if (kv[1] == "ansible_port") p = kv[2]; if (kv[1] == "db_role") r = kv[2] }
+         print $1, h, p, "ubuntu", r }' "$INV"
+  if [ "$STAGE" = "k8s" ]; then k8s_ips | awk '{ print "k8s-w" NR, $1, 22, "cloud", "-" }'; fi
 }
 # 기록 파일 이름: lb-<학번> → lb, web01-<학번> → web01, k8s-w1 → k8s-w1
 label() { echo "${1%-[0-9]*}"; }
@@ -73,7 +73,7 @@ k8s_pod_cpu() {
 
 db_snapshot() {
   local name h p
-  read -r name h p u < <(hosts | grep -E '^db')
+  read -r name h p u r < <(hosts | awk '$5 == "primary"')   # 거래 수·DB 크기는 primary에서
   rssh "$h" "$p" "$u" "sudo -u postgres psql -d zippay -tAF ' | ' -c \"select now()::timestamp(0), 'tx=' || (select count(*) from ledger_transactions), 'size=' || pg_size_pretty(pg_database_size('zippay')), 'conns=' || (select count(*) from pg_stat_activity where datname = 'zippay')\"" 2>/dev/null
 }
 
@@ -88,7 +88,7 @@ echo "== [1/4] 사전 점검: 서버 부하가 ${MAX_LOAD:-0.5} 아래가 될 �
 deadline=$(( $(date +%s) + ${MAX_WAIT:-300} ))
 while :; do
   busy=""; status=""
-  while read -r name h p u; do
+  while read -r name h p u r; do
     load=$(rssh "$h" "$p" "$u" "cut -d' ' -f1 /proc/loadavg" </dev/null)
     status+="$name=$load "
     awk -v l="$load" -v m="${MAX_LOAD:-0.5}" 'BEGIN { exit !(l >= m) }' && busy+="$name "
@@ -104,13 +104,14 @@ echo "== [2/4] 서버 상태 기록 시작 (5초 간격)"
 pids=()
 cleanup() { for pid in "${pids[@]:-}"; do kill "$pid" 2>/dev/null || true; done; }
 trap cleanup EXIT
-while read -r name h p u; do
+while read -r name h p u r; do
   rssh_bg "$h" "$p" "$u" "vmstat -n -t 5" </dev/null > "$OUT.vmstat_$(label "$name").log" 2>&1 & pids+=($!)
   case "$name" in
     web*) # JVM이 도는 백엔드 컨테이너 CPU·메모리
       rssh_bg "$h" "$p" "$u" "while true; do echo \"# \$(date +%T)\"; sudo docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; sleep 5; done" \
         </dev/null > "$OUT.docker_$(label "$name").log" 2>&1 & pids+=($!) ;;
-    db*) # DB 연결 수 (커넥션 풀이 가득 차는지)
+    db*) # DB 연결 수 (커넥션 풀이 가득 차는지) — 앱이 붙는 primary에서만
+      [ "$r" = "primary" ] || continue
       rssh_bg "$h" "$p" "$u" "while true; do echo \"\$(date +%T) \$(sudo -u postgres psql -tAc \"select count(*) filter (where state = 'active') || ' active / ' || count(*) || ' total' from pg_stat_activity where datname = 'zippay'\" 2>/dev/null)\"; sleep 5; done" \
         </dev/null > "$OUT.dbconn.log" 2>&1 & pids+=($!) ;;
   esac
@@ -131,7 +132,7 @@ set -e
 echo "== [4/4] 기록 중단, 요약"
 cleanup; trap - EXIT
 # lb nginx 요청별 시간(rt·urt) — k6 시간과 비교해 지연이 어느 구간에서 생기는지 본다
-read -r _ lbh lbp lbu < <(hosts | grep -E '^lb')
+read -r _ lbh lbp lbu _ < <(hosts | grep -E '^lb')
 rssh "$lbh" "$lbp" "$lbu" "sudo awk -v s=$NGINX_FROM 'substr(\$1, 1, 19) >= s' /var/log/nginx/zippay_timing.log 2>/dev/null" > "$OUT.nginx.log" || true
 { echo "# 측정 후 상태 $(date -Iseconds)"; echo "db: $(db_snapshot)"; } | tee -a "$OUT.server.txt"
 python3 "$ROOT/tests/k6/summarize.py" "$OUT" | tee "$OUT.summary.txt"

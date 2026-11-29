@@ -145,3 +145,30 @@ variable "k8s_ingress_nodeport" {
   type        = number
   default     = 30080
 }
+
+# ---- DB 이중화 (스트리밍 복제) ----
+variable "db_count" {
+  description = "DB VM 수. 2 = primary + standby(비동기 스트리밍 복제). 1이면 standby 없음"
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.db_count >= 1 && var.db_count <= 2
+    error_message = "DB는 1대(단일) 또는 2대(primary + standby)."
+  }
+}
+
+variable "db_primary_index" {
+  description = <<-EOT
+    지금 primary인 DB의 순번(0 = db01, 1 = db02). 승격으로 역할이 바뀌면 바꾸고 인벤토리를 다시 만든다.
+    VR 포트포워딩은 고정(5432 → db01, 5433 → db02)이고, 앱은 JDBC 다중 호스트로 primary를 스스로 찾는다.
+  EOT
+  type        = number
+  default     = 0
+
+  validation {
+    # 다른 변수(db_count)를 참조하는 검증은 Terraform 1.9 이상에서만 돼서 0·1로만 막는다
+    condition     = contains([0, 1], var.db_primary_index)
+    error_message = "db_primary_index는 0(db01) 또는 1(db02)."
+  }
+}

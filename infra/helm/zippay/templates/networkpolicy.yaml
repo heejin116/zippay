@@ -70,5 +70,7 @@ spec:
         - ipBlock:
             cidr: {{ $db }}
       ports:
-        - { protocol: TCP, port: {{ .Values.networkPolicy.dbPort }} }
+        {{- range .Values.networkPolicy.dbPorts }}
+        - { protocol: TCP, port: {{ . }} }
+        {{- end }}
 {{- end }}

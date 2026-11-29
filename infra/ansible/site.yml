@@ -68,11 +68,20 @@
         src: "{{ prometheus_src }}"
       when: inventory_hostname not in groups['lb']
 
-- name: DB — 데이터·백업 디스크, PostgreSQL
+- name: DB — 데이터·백업 디스크, PostgreSQL, 스트리밍 복제(primary·standby)
   hosts: db
   become: true
   vars_files: [secrets.yml]
   tasks:
+    - name: 역할·복제 비밀번호 확인
+      ansible.builtin.assert:
+        that:
+          - db_role in ['primary', 'standby']
+          - groups['db'] | map('extract', hostvars, 'db_role') | select('equalto', 'primary') | list | length == 1
+          - (groups['db'] | length) == 1 or (db_replication_password | default('') | length) > 0
+        fail_msg: "인벤토리 db_role은 primary 1대 + standby. DB가 2대면 secrets.yml에 db_replication_password가 필요하다"
+        quiet: true
+
     - name: 디스크 장치 확인 (Terraform device_id 1·2)
       ansible.builtin.stat:
         path: "{{ item }}"
@@ -155,6 +164,31 @@
         line: "listen_addresses = '*'"
       notify: restart postgresql
 
+    # 복제 설정: conf.d(Ubuntu 기본 include_dir)에 따로 둔다. 모두 reload로 적용되는 값
+    #   wal_keep_size: standby가 잠깐 끊겨도 따라잡을 WAL을 남긴다(데이터 디스크 5GB 중 512MB)
+    #   hot_standby_feedback: standby에서 도는 백업(pg_dump)이 복제 충돌로 취소되지 않게
+    - name: 복제 설정
+      ansible.builtin.copy:
+        dest: /etc/postgresql/16/main/conf.d/zippay-replication.conf
+        content: |
+          # Ansible 관리 파일 — 스트리밍 복제(비동기)
+          wal_level = replica
+          wal_keep_size = 512MB
+          hot_standby = on
+          hot_standby_feedback = on
+        mode: "0644"
+      notify: reload postgresql
+
+    - name: pg_hba — DB끼리 복제 허용 (격리망 사설 IP)
+      ansible.builtin.blockinfile:
+        path: /etc/postgresql/16/main/pg_hba.conf
+        marker: "# {mark} zippay 복제 (Ansible 관리)"
+        block: |
+          {% for ip in db_peer_ips if ip != private_ip %}
+          host  replication  {{ db_replication_user }}  {{ ip }}/32  scram-sha-256
+          {% endfor %}
+      notify: reload postgresql
+
     - name: pg_hba — 앱 계층에서만 zippay DB 접속 허용
       ansible.builtin.blockinfile:
         path: /etc/postgresql/16/main/pg_hba.conf
@@ -165,7 +199,9 @@
           {% endfor %}
       notify: reload postgresql
 
+    # 계정·DB 생성은 primary에서만 — standby는 읽기 전용이고, 복제로 같은 계정·DB를 받는다
     - name: 앱 계정
+      when: db_role == 'primary'
       community.postgresql.postgresql_user:
         name: "{{ db_user }}"
         password: "{{ db_password }}"
@@ -173,10 +209,91 @@
       no_log: true
 
     - name: 앱 DB (소유자 = 앱 계정, 스키마는 앱의 Flyway가 만든다)
+      when: db_role == 'primary'
       community.postgresql.postgresql_db:
         name: "{{ db_name }}"
         owner: "{{ db_user }}"
       become_user: postgres
+
+    - name: 복제 계정 (primary)
+      when: db_role == 'primary' and (groups['db'] | length) > 1
+      community.postgresql.postgresql_user:
+        name: "{{ db_replication_user }}"
+        password: "{{ db_replication_password }}"
+        role_attr_flags: REPLICATION,LOGIN
+      become_user: postgres
+      no_log: true
+
+    # standby가 primary에 붙을 때 쓰는 비밀번호 파일. postgres 홈(/var/lib/postgresql = 데이터 디스크)에 두어
+    # 역할이 바뀌어도(옛 primary를 standby로 다시 만들 때) 그대로 쓴다
+    - name: 복제 계정 비밀번호 파일 (.pgpass)
+      when: (groups['db'] | length) > 1
+      ansible.builtin.copy:
+        dest: /var/lib/postgresql/.pgpass
+        content: "*:5432:replication:{{ db_replication_user }}:{{ db_replication_password }}\n"
+        owner: postgres
+        group: postgres
+        mode: "0600"
+      no_log: true
+
+    - name: DB끼리 5432 허용 (복제, 격리망 사설 IP)
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        port: "5432"
+        src: "{{ item }}"
+      loop: "{{ db_peer_ips | reject('equalto', private_ip) | list }}"
+
+    # 여기까지의 pg_hba·설정을 standby 초기화(pg_basebackup) 전에 primary에 적용한다
+    - name: 설정 반영 (reload)
+      ansible.builtin.meta: flush_handlers
+
+    # ---- standby 초기화: primary 데이터를 통째로 받아(pg_basebackup -R) 복제를 시작한다 ----
+    # 데이터 디렉터리를 지우는 작업이라 -e db_init_standby=true를 줬을 때만 한다.
+    # 처음 만들 때, 그리고 승격 후 옛 primary를 standby로 다시 만들 때(split-brain 방지) 쓴다.
+    - name: standby 상태 확인
+      when: db_role == 'standby'
+      ansible.builtin.stat:
+        path: /var/lib/postgresql/16/main/standby.signal
+      register: _standby_signal
+
+    - name: standby가 아직 복제 중이 아님 → 명시적으로 초기화하라고 알림
+      when: db_role == 'standby' and not _standby_signal.stat.exists and not (db_init_standby | default(false) | bool)
+      ansible.builtin.fail:
+        msg: >-
+          {{ inventory_hostname }}는 standby 역할인데 아직 복제 중이 아니다.
+          데이터 디렉터리를 지우고 {{ db_primary_host }}에서 받아 오려면 -e db_init_standby=true 를 붙여 다시 실행한다.
+          (옛 primary를 standby로 되돌리는 경우에도 같다 — 그대로 켜면 primary 2대가 된다)
+
+    - name: standby 초기화 (pg_basebackup -R)
+      when: db_role == 'standby' and not _standby_signal.stat.exists and (db_init_standby | default(false) | bool)
+      ansible.builtin.shell: |
+        set -euo pipefail
+        systemctl stop postgresql@16-main
+        D=/var/lib/postgresql/16/main
+        rm -rf "$D"
+        sudo -u postgres env PGPASSWORD="$REPL_PW" pg_basebackup           -h {{ db_private_ip }} -U {{ db_replication_user }} -D "$D" -X stream -R -c fast
+        systemctl start postgresql@16-main
+      args:
+        executable: /bin/bash
+      environment:
+        REPL_PW: "{{ db_replication_password }}"
+      no_log: true
+
+    - name: 복제 상태 (기록용)
+      ansible.builtin.command:
+        argv: [psql, -tAc, "{{ _repl_sql[db_role] }}"]
+      vars:
+        _repl_sql:
+          primary: "select client_addr::text || ' ' || state || ' ' || sync_state from pg_stat_replication"
+          standby: "select 'in_recovery=' || pg_is_in_recovery()::text || ' receive_lsn=' || coalesce(pg_last_wal_receive_lsn()::text, '-')"
+      become_user: postgres
+      register: _repl
+      changed_when: false
+
+    - name: 복제 상태 출력
+      ansible.builtin.debug:
+        msg: "{{ db_role }}: {{ _repl.stdout_lines | default(['(복제 연결 없음)'], true) }}"
 
     # 백업: 원본(데이터 디스크)과 다른 디스크에 주기적으로 논리 백업. RPO 상한 = 백업 주기
     - name: 백업 디렉터리 (postgres 소유)
@@ -193,12 +310,14 @@
         dest: /usr/local/bin/zippay-backup.sh
         mode: "0755"
 
+    # 백업은 standby에서 뜬다: primary 부하와 primary 장애에서 분리(DB가 1대면 primary에서)
     - name: 주기 백업 (cron, postgres 계정)
       ansible.builtin.cron:
         name: zippay pg_dump
         user: postgres
         minute: "{{ db_backup_cron_minute }}"
         job: /usr/local/bin/zippay-backup.sh
+        state: "{{ 'present' if (db_role == 'standby' or (groups['db'] | length) == 1) else 'absent' }}"
 
     - name: 5432는 앱 계층에서만 (VR 방화벽과 이중 방어)
       community.general.ufw:

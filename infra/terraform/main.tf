@@ -51,7 +51,8 @@ module "web" {
 module "db" {
   source = "./modules/vm"
 
-  names       = ["db01-${var.student_id}"]
+  # db01·db02: 스트리밍 복제(비동기) primary·standby. 역할은 고정이 아니라 승격으로 바뀐다(db_primary_index)
+  names       = [for i in range(var.db_count) : format("db%02d-%s", i + 1, var.student_id)]
   role        = "db"
   offering_id = data.cloudstack_service_offering.small.id # 자원 한도 안에서 K8s 단계와 같은 DB로 비교하려고 Small
   common      = local.isolated
@@ -91,7 +92,7 @@ module "edge" {
   monitoring_ports = var.monitoring_ports
   zone             = data.cloudstack_zone.dku.name
   lb_id            = module.lb.ids[0]
-  db_id            = module.db.ids[0]
+  db_ids           = module.db.ids
   admin_cidrs      = var.admin_cidrs
   db_client_cidrs  = [for ip in concat(module.web.ips, var.k8s_node_ips) : "${ip}/32"] # VM 단계 web + K8s 단계 worker
   db_ssh_port      = var.db_ssh_port

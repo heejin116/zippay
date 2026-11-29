@@ -18,7 +18,12 @@ output "lb_private_ip" {
 }
 
 output "db_private_ip" {
-  value = module.db.ips[0]
+  value = module.db.ips[var.db_primary_index]
+}
+
+output "db_ports" {
+  description = "앱이 붙는 DB 포트(VR 포트포워딩). 순서대로 db01, db02 — JDBC 다중 호스트 URL에 둘 다 넣는다"
+  value       = module.edge.db_ports
 }
 
 # Ansible 인벤토리: terraform output -raw ansible_inventory > ../ansible/inventory.ini
@@ -31,7 +36,8 @@ output "ansible_inventory" {
     ["", "[web]"],
     [for i, ip in module.web.ips : "${module.web.names[i]} ansible_host=${ip}"],
     ["", "[db]"],
-    ["${module.db.names[0]} ansible_host=${module.edge.db_public_ip} ansible_port=${module.edge.db_ssh_port} private_ip=${module.db.ips[0]}"],
+    # DB: SSH는 VR 포트포워딩(db01 → db_ssh_port, db02 → +1). db_role로 primary·standby를 나눈다
+    [for i, n in module.db.names : "${n} ansible_host=${module.edge.db_public_ip} ansible_port=${module.edge.db_ssh_ports[i]} private_ip=${module.db.ips[i]} db_role=${i == var.db_primary_index ? "primary" : "standby"}"],
     # k8s_node_ips: K8s worker IP(JSON). Ansible이 DB ufw·pg_hba 5432 허용에 web과 함께 넣는다
     ["", "[all:vars]", "ansible_user=ubuntu", "k8s_node_ips=${jsonencode(var.k8s_node_ips)}", ""],
   ))

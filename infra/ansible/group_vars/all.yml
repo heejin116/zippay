@@ -36,12 +36,16 @@ db_client_ips: "{{ web_ips + k8s_node_ip_list }}"
 # lb upstream 대상 선택: vm = web VM(8080·8081) / k8s = worker 노드의 Ingress NodePort
 # 바꾸기: ansible-playbook site.yml --limit lb -e app_stage=k8s  (되돌리기: -e app_stage=vm)
 # 같은 lb·DB·k6 스크립트로 두 단계를 번갈아 잰다. 컨트롤 노드는 앱 파드가 없어 넣지 않는다.
-app_stage: vm
+app_stage: k8s   # web VM 삭제(11/29) 후 기본값 k8s
 k8s_ingress_nodeport: 30080
 
 # 관측 (6주차 구성: node_exporter → Prometheus(pull) → Grafana, 모두 lb에)
 lb_private_ip: "{{ hostvars[groups['lb'][0]].private_ip }}"
-db_private_ip: "{{ hostvars[groups['db'][0]].private_ip }}"
+# DB 이중화: 인벤토리 db_role(primary·standby)로 나눈다. 승격하면 terraform db_primary_index를 바꾸고 인벤토리를 다시 만든다
+db_primary_host: "{{ groups['db'] | map('extract', hostvars) | selectattr('db_role', 'equalto', 'primary') | map(attribute='inventory_hostname') | first }}"
+db_private_ip: "{{ hostvars[db_primary_host].private_ip }}"
+db_peer_ips: "{{ groups['db'] | map('extract', hostvars, 'private_ip') | list }}"   # 복제(격리망 사설 IP)
+db_replication_user: replicator
 node_exporter_port: 9100
 # 9100은 Prometheus(lb)에서만. web(Shared)에는 lb가 static NAT 공인 IP로 나오고, DB(같은 격리망)에는 사설 IP로 간다
 prometheus_src: "{{ lb_private_ip if inventory_hostname in groups['db'] else lb_ip }}"

@@ -53,4 +53,4 @@ networkPolicy:
   enabled: true
   ingressNamespace: ingress-nginx
   dbCidr: ""   # 필수: <db_ip>/32 (VR 포트포워딩 주소, deploy-app.sh가 terraform output으로 채움)
-  dbPort: 5432
+  dbPorts: [5432]   # DB VM별 포트포워딩 포트(db01 5432, db02 5433). deploy-app.sh가 terraform output으로 채움

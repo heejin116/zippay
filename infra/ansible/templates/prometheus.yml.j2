@@ -25,5 +25,7 @@ scrape_configs:
       - targets: ["{{ ip }}:{{ node_exporter_port }}"]
         labels: { host: k8s-w{{ loop.index }} }
 {% endfor %}
-      - targets: ["{{ db_private_ip }}:{{ node_exporter_port }}"]   # 같은 격리망 — 사설 IP로 직접
-        labels: { host: {{ groups['db'][0].split('-')[0] }} }
+{% for h in groups['db'] %}
+      - targets: ["{{ hostvars[h].private_ip }}:{{ node_exporter_port }}"]   # 같은 격리망 — 사설 IP로 직접
+        labels: { host: {{ h.split('-')[0] }} }
+{% endfor %}

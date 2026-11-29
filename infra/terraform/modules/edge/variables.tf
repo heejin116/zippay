@@ -13,9 +13,9 @@ variable "lb_id" {
   type        = string
 }
 
-variable "db_id" {
-  description = "DB primary VM ID (포트포워딩 대상)"
-  type        = string
+variable "db_ids" {
+  description = "DB VM ID 목록(db01, db02 순). i번째 DB는 SSH db_ssh_port+i, PostgreSQL 5432+i로 포트포워딩"
+  type        = list(string)
 }
 
 variable "admin_cidrs" {

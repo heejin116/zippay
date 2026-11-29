@@ -39,7 +39,15 @@ resource "cloudstack_firewall" "lb" {
 }
 
 # ---- db: 포트포워딩 ----
-# DB는 외부에 직접 노출하지 않고 필요한 포트만 넘긴다: 관리 SSH, 앱 계층 → 5432
+# DB는 외부에 직접 노출하지 않고 필요한 포트만 넘긴다: 관리 SSH, 앱 계층 → PostgreSQL
+# DB 2대(db01·db02)가 공인 IP 하나를 나눠 쓴다: i번째 DB = SSH db_ssh_port+i, PostgreSQL 5432+i
+# 포트는 역할(primary·standby)이 아니라 VM에 고정 — 승격해도 Terraform을 바꾸지 않고,
+# 앱이 JDBC 다중 호스트(targetServerType=primary)로 지금의 primary를 찾는다
+locals {
+  db_ssh_ports = [for i in range(length(var.db_ids)) : var.db_ssh_port + i]
+  db_ports     = [for i in range(length(var.db_ids)) : 5432 + i]
+}
+
 resource "cloudstack_ipaddress" "db" {
   network_id = var.network_id
   zone       = var.zone
@@ -48,18 +56,24 @@ resource "cloudstack_ipaddress" "db" {
 resource "cloudstack_port_forward" "db" {
   ip_address_id = cloudstack_ipaddress.db.id
 
-  forward {
-    protocol           = "tcp"
-    private_port       = 22
-    public_port        = var.db_ssh_port
-    virtual_machine_id = var.db_id
+  dynamic "forward" {
+    for_each = var.db_ids
+    content {
+      protocol           = "tcp"
+      private_port       = 22
+      public_port        = local.db_ssh_ports[forward.key]
+      virtual_machine_id = forward.value
+    }
   }
 
-  forward {
-    protocol           = "tcp"
-    private_port       = 5432
-    public_port        = 5432
-    virtual_machine_id = var.db_id
+  dynamic "forward" {
+    for_each = var.db_ids
+    content {
+      protocol           = "tcp"
+      private_port       = 5432
+      public_port        = local.db_ports[forward.key]
+      virtual_machine_id = forward.value
+    }
   }
 }
 
@@ -69,13 +83,13 @@ resource "cloudstack_firewall" "db" {
   rule {
     cidr_list = var.admin_cidrs
     protocol  = "tcp"
-    ports     = [tostring(var.db_ssh_port)]
+    ports     = [for p in local.db_ssh_ports : tostring(p)]
   }
 
   rule {
     cidr_list = var.db_client_cidrs # 앱 계층만 (VM 단계: web VM IP / K8s 단계: 노드 IP)
     protocol  = "tcp"
-    ports     = ["5432"]
+    ports     = [for p in local.db_ports : tostring(p)]
   }
 }
 
