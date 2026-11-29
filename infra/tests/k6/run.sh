@@ -57,16 +57,20 @@ rssh_bg() { local h=$1 p=$2 u=$3; shift 3; LC_ALL=C exec ssh "${SSH_OPTS[@]}" -p
 # 파드가 있는 worker별 파일(.docker_k8s-wN.log)에 쓴다 → summarize.py가 그대로 읽는다
 k8s_pod_cpu() {
   local ips; ips="$(k8s_ips | paste -sd, -)"
-  kubectl get pods -n zippay -l app.kubernetes.io/name=zippay-backend \
-    -o jsonpath='{range .items[*]}{.metadata.name} {.status.hostIP}{"\n"}{end}' > "$OUT.k8s_pods.txt"
   while true; do
     local ts; ts="$(date -u +%T)"
+    # HPA로 파드가 늘고 줄어도 따라가도록 매번 파드 → 노드를 다시 읽는다
+    kubectl get pods -n zippay -l app.kubernetes.io/name=zippay-backend \
+      -o jsonpath='{range .items[*]}{.metadata.name} {.status.hostIP}{"\n"}{end}' > "$OUT.k8s_pods.txt" 2>/dev/null
+    # 백엔드 Ready 파드 수(HPA 확장 시점·개수) — summarize.py가 단계별로 집계
+    echo "$ts $(kubectl get deploy -n zippay zippay-backend -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" >> "$OUT.replicas.log"
     kubectl top pods -n zippay -l app.kubernetes.io/name=zippay-backend --no-headers 2>/dev/null \
       | awk -v ts="$ts" -v out="$OUT" -v ips="$ips" -v podf="$OUT.k8s_pods.txt" '
           BEGIN { n = split(ips, I, ","); for (i = 1; i <= n; i++) w[I[i]] = "k8s-w" i
                   while ((getline line < podf) > 0) { split(line, b, " "); pw[b[1]] = w[b[2]] } }
-          { cpu = $2; sub(/m$/, "", cpu); f = out ".docker_" ((pw[$1] != "") ? pw[$1] : "other") ".log"
-            printf "# %s\nzippay-backend-1 %.1f%%\n", ts, cpu / 10 >> f }'
+          { cpu = $2; sub(/m$/, "", cpu); node = (pw[$1] != "") ? pw[$1] : "other"; sum[node] += cpu / 10 }
+          # 노드별 백엔드 파드 CPU 합(파드가 2개 이상 같은 노드에 뜨면 합친다, 100% = 코어 1개)
+          END { for (nd in sum) printf "# %s\nzippay-backend-1 %.1f%%\n", ts, sum[nd] >> (out ".docker_" nd ".log") }'
     sleep 5
   done
 }

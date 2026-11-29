@@ -155,6 +155,28 @@ if steps and st:
             v = [r[1] for r in dk[n] if a <= r[0] < b]; cells.append(f"{sum(v)/len(v):.0f}" if v else "-")
         print(f"{s_} | " + " | ".join(cells))
 
+# ---- K8s: 백엔드 Ready 파드 수 (HPA) ----
+rep_f = base + ".replicas.log"
+if os.path.exists(rep_f):
+    reps = []
+    for line in open(rep_f, errors="ignore"):
+        mm = re.match(r"(\d\d:\d\d:\d\d) (\d+)", line)
+        if mm and day:
+            reps.append((tod(mm.group(1)), int(mm.group(2))))
+    reps = [r for r in reps if in_win(r[0])]
+    if reps:
+        mx = max(r[1] for r in reps)
+        first_mx = next(r[0] for r in reps if r[1] == mx)
+        print(f"\n## 백엔드 Ready 파드 수: 시작 {reps[0][1]} → 최대 {mx} (처음 도달 {first_mx:%H:%M:%S} UTC) → 끝 {reps[-1][1]}")
+        if steps and st:
+            ramp, hold = int(os.environ.get("RAMP_S", 15)), int(os.environ.get("HOLD_S", 60))
+            cells = []
+            for i, s_ in enumerate(steps):
+                a = st + timedelta(seconds=i * (ramp + hold) + ramp); b = a + timedelta(seconds=hold)
+                v = [r[1] for r in reps if a <= r[0] < b]
+                cells.append(f"{s_}: {min(v)}~{max(v)}" if v else f"{s_}: -")
+            print("단계별(RPS: 파드 수) — " + " · ".join(cells))
+
 # ---- lb nginx 요청별 시간: 지연이 어느 구간에서 생기는가 ----
 #   rt  = lb가 요청을 받은 뒤 응답을 다 보낼 때까지, urt = lb → web 백엔드 응답 시간
 #   k6 p95와 비교: k6 ≫ rt 이면 lb 앞단(클라이언트·VPN·TLS 연결), rt ≫ urt 이면 lb 자체, urt가 크면 백엔드·DB
