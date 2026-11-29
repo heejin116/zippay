@@ -43,7 +43,8 @@ pdb:
   minAvailable: 1
 
 hpa:
-  enabled: false   # 개선 실험(HPA) 단계에서 켠다
+  # 최종 구성(worker 3대)에서 켠다 — worker 2대에서는 같은 CPU를 파드끼리 다퉈 오히려 느려졌다(11/29 실험 B)
+  enabled: true
   minReplicas: 2
   maxReplicas: 4
   targetCPUUtilizationPercentage: 70

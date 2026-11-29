@@ -2,7 +2,7 @@
 # zippay 앱 계층 배포·재배포 (K8s 단계). VM 단계 deploy.sh와 비교할 재배포 시간을 잰다.
 # 사용: IMAGE_REPO=<Docker Hub 계정> IMAGE_TAG=<커밋 SHA> ./infra/k8s/deploy-app.sh
 # 롤백: helm -n zippay rollback zippay  (직전 revision)
-# HPA: HPA=true 를 붙이면 백엔드 HPA(최소 2·최대 4, CPU 70%)를 켠다. 빼면 끈다(파드 2개 고정)
+# HPA: 기본 켜짐(values, 최소 2·최대 4, CPU 70%). 끄려면 HPA=false (worker 2대일 때)
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${IMAGE_REPO:?IMAGE_REPO(Docker Hub 계정)를 지정하세요}"
@@ -24,7 +24,7 @@ helm upgrade --install zippay ../helm/zippay -n zippay \
   --set-string backend.dbUrl="${DB_URL//,/\\,}" \
   --set networkPolicy.dbCidr="${DB_IP}/32" \
   --set "networkPolicy.dbPorts={${DB_PORTS}}" \
-  --set hpa.enabled="${HPA:-false}" \
+  ${HPA:+--set hpa.enabled="$HPA"} \
   --wait --timeout 5m
 echo "배포 완료: $(( $(date +%s) - start ))초 (모든 파드 Ready까지) · DB_URL=${DB_URL}"
 kubectl -n zippay get pods -o wide
