@@ -32,13 +32,13 @@ variable "ssh_public_key" {
 }
 
 variable "web_count" {
-  description = "web VM 대수 (Phase 1 앱 계층)"
+  description = "web VM 대수 (VM 단계 앱 계층). K8s 단계로 전환하고 비교 측정을 끝낸 뒤 0 (11/29)"
   type        = number
   default     = 2
 
   validation {
-    condition     = var.web_count >= 2 && var.web_count <= 3
-    error_message = "web은 이중화를 위해 2대 이상, 쿼터 때문에 3대 이하."
+    condition     = var.web_count == 0 || (var.web_count >= 2 && var.web_count <= 3)
+    error_message = "web은 0(K8s 단계) 또는 이중화를 위해 2~3대."
   }
 }
 

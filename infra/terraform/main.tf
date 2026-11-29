@@ -84,9 +84,10 @@ module "k8s" {
 module "edge" {
   source = "./modules/edge"
 
+  # app_ports: lb → 앱 계층. web VM이 있을 때만 8080·8081, K8s 단계면 Ingress NodePort (최소 권한)
   network_id       = module.network.id
   network_cidr     = module.network.cidr
-  app_ports        = concat(var.app_ports, var.k8s_enabled ? [tostring(var.k8s_ingress_nodeport)] : []) # K8s 단계: lb → Ingress NodePort
+  app_ports        = concat(var.web_count > 0 ? var.app_ports : [], var.k8s_enabled ? [tostring(var.k8s_ingress_nodeport)] : [])
   monitoring_ports = var.monitoring_ports
   zone             = data.cloudstack_zone.dku.name
   lb_id            = module.lb.ids[0]

@@ -10,3 +10,6 @@ ssh_public_key    = "<cat ~/.ssh/id_ed25519.pub 결과>"
 # k8s_enabled  = true
 # 클러스터 Running 후 kubectl get nodes -o wide 의 worker INTERNAL-IP를 넣고 다시 apply (DB 5432 허용)
 # k8s_node_ips = ["<worker1 IP>", "<worker2 IP>"]
+
+# VM vs K8s 비교 측정을 끝낸 뒤 web VM 삭제 (K8s 단계만 남김)
+# web_count = 0
