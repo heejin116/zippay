@@ -151,7 +151,26 @@
       ansible.builtin.debug:
         msg: "{{ _pgcluster.stdout_lines | last }}"
 
+    # standby 역할인데 아직 복제 중이 아니면(처음 만든 standby, 또는 승격 뒤의 옛 primary) 초기화 전까지 켜지 않는다.
+    # 옛 primary를 그대로 켜면 primary가 2대가 되고, 앱 JDBC 주소가 db01부터 시도하므로 옛 데이터에 결제가 쓰일 수 있다(split-brain)
+    - name: standby 상태 확인
+      ansible.builtin.stat:
+        path: /var/lib/postgresql/16/main/standby.signal
+      register: _standby_signal
+
+    - name: 초기화가 필요한 standby인지
+      ansible.builtin.set_fact:
+        _standby_needs_init: "{{ db_role == 'standby' and not _standby_signal.stat.exists }}"
+
+    - name: 초기화가 필요한 standby는 멈춰 둔다 (primary 2대 방지)
+      when: _standby_needs_init
+      ansible.builtin.service:
+        name: postgresql@16-main
+        state: stopped
+        enabled: false
+
     - name: PostgreSQL 기동
+      when: not _standby_needs_init
       ansible.builtin.service:
         name: postgresql@16-main
         state: started
@@ -251,14 +270,8 @@
     # ---- standby 초기화: primary 데이터를 통째로 받아(pg_basebackup -R) 복제를 시작한다 ----
     # 데이터 디렉터리를 지우는 작업이라 -e db_init_standby=true를 줬을 때만 한다.
     # 처음 만들 때, 그리고 승격 후 옛 primary를 standby로 다시 만들 때(split-brain 방지) 쓴다.
-    - name: standby 상태 확인
-      when: db_role == 'standby'
-      ansible.builtin.stat:
-        path: /var/lib/postgresql/16/main/standby.signal
-      register: _standby_signal
-
     - name: standby가 아직 복제 중이 아님 → 명시적으로 초기화하라고 알림
-      when: db_role == 'standby' and not _standby_signal.stat.exists and not (db_init_standby | default(false) | bool)
+      when: _standby_needs_init and not (db_init_standby | default(false) | bool)
       ansible.builtin.fail:
         msg: >-
           {{ inventory_hostname }}는 standby 역할인데 아직 복제 중이 아니다.
@@ -266,14 +279,14 @@
           (옛 primary를 standby로 되돌리는 경우에도 같다 — 그대로 켜면 primary 2대가 된다)
 
     - name: standby 초기화 (pg_basebackup -R)
-      when: db_role == 'standby' and not _standby_signal.stat.exists and (db_init_standby | default(false) | bool)
+      when: _standby_needs_init and (db_init_standby | default(false) | bool)
       ansible.builtin.shell: |
         set -euo pipefail
         systemctl stop postgresql@16-main
         D=/var/lib/postgresql/16/main
         rm -rf "$D"
         sudo -u postgres env PGPASSWORD="$REPL_PW" pg_basebackup           -h {{ db_private_ip }} -U {{ db_replication_user }} -D "$D" -X stream -R -c fast
-        systemctl start postgresql@16-main
+        systemctl enable --now postgresql@16-main
       args:
         executable: /bin/bash
       environment:
@@ -328,9 +341,12 @@
       loop: "{{ db_client_ips }}"
 
   handlers:
+    # 초기화 전 standby는 재시작하지 않는다(재시작 = 기동 → primary 2대)
     - name: restart postgresql
+      when: not (_standby_needs_init | default(false))
       ansible.builtin.service: {name: postgresql, state: restarted}
     - name: reload postgresql
+      when: not (_standby_needs_init | default(false))
       ansible.builtin.service: {name: postgresql, state: reloaded}
 
 - name: web — Docker, zippay 앱 계층

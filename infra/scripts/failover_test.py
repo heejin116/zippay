@@ -9,6 +9,9 @@ MODE (장애 종류)
     pod   : 백엔드 파드 1개 삭제(STOP_AT) → K8s가 새 파드를 띄워 Ready 2/2가 될 때까지
     drain : worker 노드 1대 drain(STOP_AT) → uncordon(START_AT). 파드가 남은 노드로 옮겨진다
     watch : 장애 없이 요청만 보낸다. 다른 터미널에서 배포(재배포·롤백)하는 동안 실패를 잴 때
+    db    : primary DB 장애(STOP_AT에 PostgreSQL 즉시 종료) → standby 승격(STOP_AT + PROMOTE_DELAY).
+            앱은 JDBC 다중 호스트로 새 primary에 다시 붙는다. 요청은 DB를 타는 POST 로그인(PROBE=post 고정)
+            옛 primary는 꺼 두고(자동 시작도 끔) 나중에 standby로 다시 만든다 — 그대로 켜면 primary 2대
 PROBE (요청 종류)
     get  : GET  /api/users/me (로그인 없이 → 401)                                     [기본]
     post : POST /api/auth/login (없는 계정 → 401). lb는 POST를 다른 서버로 재시도하지 않아 결제 요청의 실패를 본다
@@ -43,12 +46,16 @@ def parse_inventory():
             name = line.split()[0]
             ip = re.search(r"ansible_host=(\S+)", line).group(1)
             groups[cur].append((name, ip))
+            HOSTVARS[name] = dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv)
     return groups
+
+HOSTVARS = {}
 
 g = parse_inventory()
 LB_IP = g["lb"][0][1]
 MODE = os.environ.get("MODE", "vm")
-PROBE = os.environ.get("PROBE", "get")
+PROBE = "post" if MODE == "db" else os.environ.get("PROBE", "get")   # DB 장애는 DB를 타는 요청으로 잰다
+PROMOTE_DELAY = float(os.environ.get("PROMOTE_DELAY", 0))   # 장애 → 승격 명령까지(사람이 알아채고 대응하는 시간을 흉내)
 DURATION = float(os.environ.get("DURATION", 60))
 STOP_AT = float(os.environ.get("STOP_AT", 15))
 START_AT = float(os.environ.get("START_AT", 40))
@@ -79,6 +86,11 @@ def backend_ready():  # Ready인 백엔드 파드 수
 
 if MODE == "watch":
     target_name, TARGET_IP = "-", "-"
+elif MODE == "db":
+    dbs = {n: HOSTVARS[n] for n, _ in g["db"]}
+    PRIMARY = next(n for n, v in dbs.items() if v.get("db_role") == "primary")
+    STANDBY = next(n for n, v in dbs.items() if v.get("db_role") == "standby")
+    target_name, TARGET_IP = PRIMARY, dbs[PRIMARY]["ansible_host"]
 elif MODE == "vm":
     target_name = sys.argv[1] if len(sys.argv) > 1 else g["web"][0][0]
     TARGET_IP = dict(g["web"])[target_name]
@@ -99,6 +111,16 @@ def ssh(cmd, label):
                    check=False, capture_output=True)
     mark(f"{label} 완료")
 
+def db_ssh(name, cmd):  # 격리망 DB: VR 포트포워딩 주소·포트로 SSH
+    v = HOSTVARS[name]
+    return subprocess.run(["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "LogLevel=ERROR",
+                           "-p", v.get("ansible_port", "22"), f"ubuntu@{v['ansible_host']}", cmd],
+                          capture_output=True, text=True)
+
+def psql(name, sql):
+    r = db_ssh(name, f"sudo -u postgres psql -tAc \"{sql}\"")
+    return r.stdout.strip()
+
 def wait_recovered(label):  # 백엔드 Ready 파드 수가 장애 전으로 돌아올 때까지 (최대 DURATION까지)
     time.sleep(1)
     while time.time() - t0 < DURATION:
@@ -108,6 +130,23 @@ def wait_recovered(label):  # 백엔드 Ready 파드 수가 장애 전으로 돌
 
 def scheduler():
     if MODE == "watch":
+        return
+    if MODE == "db":
+        time.sleep(max(0, STOP_AT - 2 - (time.time() - t0)))
+        # RPO 추정: 장애 직전 primary의 현재 WAL 위치와 standby가 적용한 위치의 차이(바이트)·복제 지연
+        lag = psql(PRIMARY, "select pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)::bigint || ' bytes, replay_lag=' || coalesce(replay_lag::text, '0') from pg_stat_replication")
+        mark(f"장애 직전 복제 지연: {lag or '복제 연결 없음'}")
+        time.sleep(max(0, STOP_AT - (time.time() - t0)))
+        mark(f"{PRIMARY} PostgreSQL 즉시 종료 시작 (immediate = 크래시와 같은 종료)")
+        db_ssh(PRIMARY, "sudo systemctl disable postgresql@16-main >/dev/null 2>&1; sudo pg_ctlcluster 16 main stop -m immediate")
+        mark(f"{PRIMARY} 종료 완료 (자동 시작 꺼 둠)")
+        time.sleep(max(0, STOP_AT + PROMOTE_DELAY - (time.time() - t0)))
+        mark(f"{STANDBY} 승격 시작")
+        db_ssh(STANDBY, "sudo pg_ctlcluster 16 main promote")
+        while time.time() - t0 < DURATION:
+            if psql(STANDBY, "select pg_is_in_recovery()") == "f":
+                mark(f"{STANDBY} 승격 완료 (쓰기 가능)"); break
+            time.sleep(0.3)
         return
     time.sleep(STOP_AT)
     if MODE == "vm":
@@ -170,6 +209,27 @@ print(f"                    장애 중: {dict(phase(stop_done, start_done))}")
 print(f"                    복구 후: {dict(phase(start_done, DURATION))}")
 if MODE == "watch":
     pass
+elif MODE == "db":
+    first_fail = next((r[0] for r in rows if not ok(r[1]) and r[0] >= STOP_AT), None)
+    # 복구 시점 = 장애 후 첫 성공 요청이 "끝난" 시각(보낸 시각 + 응답 시간). 승격 순간에 보낸 요청은 승격이 끝날 때까지 기다렸다 성공한다
+    back_ok = next((r[0] + r[3] for r in rows if first_fail is not None and r[0] > first_fail and ok(r[1])), None)
+    late = [r for r in rows if back_ok and r[0] > back_ok and not ok(r[1])]
+    promoted = next((e[0] for e in events if "승격 완료" in e[1]), None)
+    print(f"  장애 → 승격 완료: {round(promoted - STOP_AT, 2) if promoted else '-'}s (승격 명령까지 대기 {PROMOTE_DELAY}s 포함)")
+    if first_fail is None:
+        # 실패 대신 기다린 요청: 커넥션 풀이 죽은 연결을 버리고 새 primary가 생길 때까지 다시 연결을 시도한다
+        #   (Hikari connectionTimeout 30초 안에 승격되면 요청은 실패하지 않고 그만큼 늦게 끝난다)
+        after = [r for r in rows if r[0] >= STOP_AT - 1]
+        slow_r = max(after, key=lambda r: r[3]) if after else None
+        if slow_r:
+            print(f"  실패 0 — 대신 {slow_r[0]}s에 보낸 요청이 {slow_r[3]:.2f}s 걸려 {slow_r[0] + slow_r[3]:.2f}s에 끝남"
+                  f" → 사용자 체감 RTO(장애 → 요청 처리 재개): {round(slow_r[0] + slow_r[3] - STOP_AT, 2)}s")
+    else:
+        print(f"  RTO(장애 → 첫 성공 요청 완료): {round(back_ok - STOP_AT, 2) if back_ok else '측정 구간 안에 복구 안 됨'}s"
+              f" · 승격 명령 → 앱 복구: {round(back_ok - (STOP_AT + PROMOTE_DELAY), 2) if back_ok else '-'}s")
+        if late:
+            print(f"  복구 뒤 실패 {len(late)}건: {[r[0] for r in late]}s — 다른 파드의 커넥션 풀이 아직 재연결 중이거나 primary 정보 캐시(hostRecheckSeconds) 때문으로 추정")
+    print(f"  ※ 탐지 시간(알림·사람)은 빠져 있다. 실제 RTO = 탐지 + 위 값. 옛 primary {PRIMARY}는 꺼진 채 — standby로 다시 만들 것")
 elif MODE == "vm":
     back = next((r[0] for r in rows if r[0] > start_done and TARGET_IP in r[2]), None)
     print(f"  재기동 후 {target_name}가 다시 응답하기까지: {round(back - start_done, 2) if back else '측정 구간 안에 없음'}s")
