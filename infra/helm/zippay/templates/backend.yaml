@@ -1,6 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: zippay-backend
   labels: {{- include "zippay.labels" . | nindent 4 }}
 data:
@@ -9,7 +10,14 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: zippay-backend
+  annotations:
+    # 정적 분석 미조치 사유 (리포트 보안 절과 같은 내용)
+    checkov.io/skip1: CKV_K8S_11=CPU limit 없음은 의도 — 스로틀링으로 p95가 튀는 것 방지, VM과 같은 조건 비교. HPA는 requests 기준
+    checkov.io/skip2: CKV_K8S_15=커밋 SHA 태그(불변)라 IfNotPresent. Always면 장애 복구 때마다 Docker Hub에 의존
+    checkov.io/skip3: CKV_K8S_43=digest 대신 커밋 SHA 태그. 상용화 시 digest 고정과 이미지 서명
+    checkov.io/skip4: CKV_K8S_35=Spring이 환경변수로 읽는 구조. 파일 마운트(configtree)는 개선 후보
   labels:
     app.kubernetes.io/name: zippay-backend
     {{- include "zippay.labels" . | nindent 4 }}
@@ -88,6 +96,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: zippay-backend
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:
@@ -101,6 +110,7 @@ spec:
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: zippay-backend
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:

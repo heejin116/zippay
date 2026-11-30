@@ -17,6 +17,14 @@ repositories {
 	mavenCentral()
 }
 
+// 보안 패치 버전 고정 (Trivy 이미지 스캔, 11/30): Spring Boot 4.1.1이 관리하는 버전에 HIGH·CRITICAL 취약점
+//   Tomcat 11.0.24 → 11.0.26 (CVE-2026-65182 등 CRITICAL 포함, 4.1.x GA 중 수정판을 관리하는 버전이 아직 없음)
+//   Jackson 2.21.5 → 2.21.7, Jackson 3.1.5 → 3.1.7 (DoS 취약점)
+// Spring Boot가 수정판을 관리하는 버전을 내면 이 줄들을 지우고 Boot만 올린다. 적용 여부는 이미지 재스캔과 시작 로그(Tomcat 버전)로 확인
+ext['tomcat.version'] = '11.0.26'
+ext['jackson-2-bom.version'] = '2.21.7'
+ext['jackson-bom.version'] = '3.1.7'
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'

@@ -2,6 +2,7 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: zippay-backend
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:

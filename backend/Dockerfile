@@ -1,3 +1,4 @@
+# checkov:skip=CKV_DOCKER_2: K8s는 Dockerfile HEALTHCHECK가 아니라 probe(startup·readiness·liveness, /actuator/health)로 확인 — 이미지에 curl을 넣지 않는다
 # --- build stage ---
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app

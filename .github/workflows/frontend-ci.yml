@@ -1,4 +1,7 @@
 name: frontend-ci
+# 기본 토큰은 읽기만 (Checkov CKV2_GHA_1: 최상위 권한 미지정 → 기본 쓰기 권한)
+permissions:
+  contents: read
 on:
   push:
     paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]

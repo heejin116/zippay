@@ -4,6 +4,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: zippay
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:

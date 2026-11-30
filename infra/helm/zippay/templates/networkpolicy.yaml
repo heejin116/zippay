@@ -4,6 +4,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: default-deny
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:
@@ -14,6 +15,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: allow-dns
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:
@@ -32,6 +34,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: frontend
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:
@@ -51,6 +54,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: backend
   labels: {{- include "zippay.labels" . | nindent 4 }}
 spec:
