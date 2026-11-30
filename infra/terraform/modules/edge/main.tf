@@ -25,7 +25,7 @@ resource "cloudstack_firewall" "lb" {
   }
 
   rule {
-    cidr_list = var.admin_cidrs # 관리 SSH는 VPN 출발지만
+    cidr_list = ["0.0.0.0/0"] # (시연) 디버깅용으로 SSH 전체 공개
     protocol  = "tcp"
     ports     = ["22"]
   }
