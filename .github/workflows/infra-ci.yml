@@ -88,7 +88,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "checkov==${CHECKOV_VERSION}"
-      - name: helm lint + 렌더링 (자리표시 값: 문서용 IP 192.0.2.1)
+      - name: "helm lint + 렌더링 (자리표시 값: 문서용 IP 192.0.2.1)"
         run: |
           SET="--set image.repository=ci --set image.tag=${GITHUB_SHA} --set backend.dbUrl=jdbc:postgresql://192.0.2.1:5432/zippay --set networkPolicy.dbCidr=192.0.2.1/32"
           helm lint infra/helm/zippay $SET
