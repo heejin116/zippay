@@ -1,0 +1,105 @@
+name: infra-ci
+# 인프라 코드가 바뀔 때마다 사람이 scan.sh를 기억하지 않아도 같은 검사를 자동으로 돌리고, 위반이 있으면 실패시킨다.
+# 클라우드 자격증명·kubeconfig·Docker Hub 시크릿을 전혀 쓰지 않는다(이 워크플로에는 시크릿이 없다).
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/terraform/**"
+      - "infra/policy/**"
+      - "infra/helm/**"
+      - "infra/k8s/**"
+      - "infra/scripts/install-trivy.sh"
+      - "backend/Dockerfile"
+      - "frontend/Dockerfile"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - "infra/policy/**"
+      - "infra/helm/**"
+      - "infra/k8s/**"
+      - "infra/scripts/install-trivy.sh"
+      - "backend/Dockerfile"
+      - "frontend/Dockerfile"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+env:
+  # 도구 버전은 Mac(로컬 scan.sh)에서 검증한 버전과 같게 고정 — 로컬과 CI 결과가 어긋나지 않게
+  TERRAFORM_VERSION: "1.17.1"
+  CHECKOV_VERSION: "3.4.11"
+  HELM_VERSION: "v4.3.2"
+  TRIVY_VERSION: "0.76.2"
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - name: fmt
+        run: terraform fmt -check -recursive -diff
+      - name: init (상태 저장소 없이, 프로바이더만)
+        run: terraform init -backend=false -input=false
+      - name: validate
+        run: terraform validate
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "checkov==${CHECKOV_VERSION}"
+      - name: 정책 자체 시험 (위반 예제에서 CKV_ZIPPAY 5개가 모두 실패해야 통과)
+        run: |
+          set +e
+          checkov --compact --skip-download -d infra/policy/tests/bad --framework terraform \
+            --external-checks-dir infra/policy/checkov \
+            --check CKV_ZIPPAY_1,CKV_ZIPPAY_2,CKV_ZIPPAY_3,CKV_ZIPPAY_4,CKV_ZIPPAY_5 > selftest.txt
+          n=$(grep -c "FAILED for resource" selftest.txt)
+          echo "위반 예제 실패 ${n}건 / 기대 5건"
+          [ "$n" = 5 ] || { cat selftest.txt; exit 1; }
+      - name: Terraform (Checkov 기본 + zippay 정책)
+        run: checkov --compact --skip-download -d infra/terraform --framework terraform --external-checks-dir infra/policy/checkov
+      - name: Dockerfile
+        run: checkov --quiet --compact --skip-download -f backend/Dockerfile -f frontend/Dockerfile --framework dockerfile
+      - name: GitHub Actions
+        run: checkov --quiet --compact --skip-download -d .github --framework github_actions
+
+  k8s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "checkov==${CHECKOV_VERSION}"
+      - name: helm lint + 렌더링 (자리표시 값: 문서용 IP 192.0.2.1)
+        run: |
+          SET="--set image.repository=ci --set image.tag=${GITHUB_SHA} --set backend.dbUrl=jdbc:postgresql://192.0.2.1:5432/zippay --set networkPolicy.dbCidr=192.0.2.1/32"
+          helm lint infra/helm/zippay $SET
+          helm template zippay infra/helm/zippay -n zippay $SET > rendered.yaml
+      - name: Checkov kubernetes (렌더링 결과)
+        run: checkov --quiet --compact --skip-download -f rendered.yaml --framework kubernetes
+      - name: Trivy 설치 (버전 고정 + 체크섬)
+        run: ./infra/scripts/install-trivy.sh
+      - name: Trivy config (MEDIUM 이상이면 실패. LOW DS-0026 HEALTHCHECK은 K8s probe로 대체 — Dockerfile 주석에 사유)
+        run: |
+          for t in infra/helm/zippay infra/k8s infra/terraform backend/Dockerfile frontend/Dockerfile; do
+            echo "### $t"
+            trivy config --quiet --exit-code 1 --severity MEDIUM,HIGH,CRITICAL "$t"
+          done

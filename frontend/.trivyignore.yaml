@@ -1,0 +1,23 @@
+# Trivy image 스캔에서 "위험 수용"한 취약점. 사유와 만료일을 함께 적는다.
+# 만료일이 지나면 다시 실패해 재검토를 강제한다 (그사이 베이스 이미지 수정판이 나오면 재빌드하고 이 항목을 지운다).
+# 대상: nginx 1.30.6-r1 (nginxinc/nginx-unprivileged:stable-alpine, 2026-11-30 기준 수정판 1.30.7-r0 미반영)
+# 우리 nginx.conf: listen 8080 평문 HTTP/1.1, 정적 파일만. TLS는 lb VM에서 종료. mail·http2·http3·resolver 미사용.
+vulnerabilities:
+  - id: CVE-2026-113425
+    statement: "mail proxy 모듈 취약점 — mail 블록 미사용"
+    expired_at: 2026-12-31
+  - id: CVE-2026-121810
+    statement: "HTTP/3 처리 취약점 — QUIC/HTTP3 미사용"
+    expired_at: 2026-12-31
+  - id: CVE-2026-123007
+    statement: "HTTP/2 흐름 제어 취약점 — http2 미사용(평문 HTTP/1.1)"
+    expired_at: 2026-12-31
+  - id: CVE-2026-123633
+    statement: "HTTP/2 처리 취약점 — http2 미사용(평문 HTTP/1.1)"
+    expired_at: 2026-12-31
+  - id: CVE-2026-118899
+    statement: "TLS 연결 DoS — 파드에 TLS 없음(lb VM에서 종료)"
+    expired_at: 2026-12-31
+  - id: CVE-2026-123634
+    statement: "resolver 취약점 — resolver 지시어 미사용"
+    expired_at: 2026-12-31
