@@ -567,6 +567,9 @@
         creates: /etc/nginx/tls/zippay.crt
       notify: reload nginx
 
+    - name: 정적 파일 캐시 디렉터리 (nginx 작업 사용자)
+      ansible.builtin.file: {path: /var/cache/nginx/zippay_static, state: directory, owner: www-data, group: www-data, mode: "0700"}
+
     - name: 사이트 설정
       ansible.builtin.template:
         src: templates/lb.conf.j2

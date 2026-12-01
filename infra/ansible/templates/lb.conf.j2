@@ -4,7 +4,14 @@
 #   rt  = request_time: lb가 요청 첫 바이트를 받은 뒤 응답을 다 보낼 때까지 (lb 처리 + upstream)
 #   urt = upstream_response_time: lb → web 백엔드 응답 시간 (재시도하면 쉼표로 여러 값)
 #   k6 시간 - rt ≈ lb 앞단(클라이언트·VPN·TLS 연결) 구간
-log_format zippay_timing '$time_iso8601 $status "$request_method $uri" rt=$request_time urt=$upstream_response_time uct=$upstream_connect_time ua=$upstream_addr';
+#   cs  = upstream_cache_status: 정적 파일 캐시 HIT/MISS/STALE ("-"는 캐시 대상 아님) → 히트율
+log_format zippay_timing '$time_iso8601 $status "$request_method $uri" rt=$request_time urt=$upstream_response_time uct=$upstream_connect_time ua=$upstream_addr cs=$upstream_cache_status';
+
+# 정적 파일 캐시 (1~7주차 캐시 — W5). 프론트엔드 빌드 산출물(/assets/)은 파일 이름에 내용 해시가 붙어 바뀌지 않으므로
+# lb가 한 번 받아 두고 K8s(Ingress → frontend 파드)까지 가지 않고 바로 준다.
+# 돈과 관련된 응답(/api/)은 캐시하지 않는다 — 잔액·거래는 원장(DB)이 진실의 원천이고, 사용자마다 다르다.
+# index.html도 캐시하지 않는다 — 새 버전을 배포하면 바로 새 파일 이름을 가리켜야 한다.
+proxy_cache_path /var/cache/nginx/zippay_static levels=1:2 keys_zone=zippay_static:10m max_size=200m inactive=7d use_temp_path=off;
 {% if app_stage == 'k8s' %}
 # app_stage=k8s: Ingress가 /api·/ 를 나누므로 두 upstream 모두 worker 노드의 Ingress NodePort
 upstream backend {
@@ -56,6 +63,19 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /assets/ {
+        proxy_pass http://frontend;
+        proxy_set_header Host $host;
+{% if lb_static_cache | default(true) | bool %}
+        proxy_cache zippay_static;
+        proxy_cache_valid 200 7d;
+        proxy_cache_lock on;            # 같은 파일을 동시에 처음 요청해도 뒤쪽엔 한 번만
+        # 프론트엔드 파드가 모두 죽어도 받아 둔 파일로 응답(가용성 덤) — 단, index.html은 캐시하지 않아 첫 화면은 여전히 파드가 필요
+        proxy_cache_use_stale error timeout updating http_502 http_503 http_504;
+{% endif %}
+        add_header X-Cache-Status $upstream_cache_status always;   # 캐시를 끄면 빈 값
     }
 
     location / {
