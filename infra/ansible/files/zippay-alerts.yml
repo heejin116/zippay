@@ -51,4 +51,4 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "에러 버짓 빠른 소진 (1시간 가용성 {{ $value }})"
+          summary: "에러 버짓 빠른 소진 (1시간 오류율 {{ $value | humanizePercentage }})"   # $value는 식의 왼쪽(1 - 가용성) = 오류율
