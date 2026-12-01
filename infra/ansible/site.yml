@@ -1,5 +1,55 @@
 # 전체 구성: ansible-playbook site.yml
 # 두 번째 실행에서 changed=0 이면 멱등성 확인.
+
+# S4 2차(12/1): DB는 인터넷으로 직접 나가지 않는다(VR Egress 80·443은 lb만, Terraform). 패키지는 lb의 프록시로 받는다.
+# 공통 플레이의 apt보다 먼저 와야 DB가 패키지를 받을 수 있다.
+- name: 패키지 프록시 — lb (apt-cacher-ng)
+  hosts: lb
+  become: true
+  tasks:
+    - name: apt-cacher-ng 설치
+      ansible.builtin.apt:
+        name: apt-cacher-ng
+        update_cache: true
+        cache_valid_time: 3600
+
+    # 패키지 저장소 경로만 중계한다(임의 사이트·POST 전송은 거부 — 데이터 유출 통로가 되지 않게). https 터널(CONNECT)도 기본값대로 끈다
+    - name: apt-cacher-ng 서비스
+      ansible.builtin.service: {name: apt-cacher-ng, state: started, enabled: true}
+
+    - name: 3142는 DB에서만
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        port: "3142"
+        src: "{{ hostvars[item].private_ip }}"
+      loop: "{{ groups['db'] }}"
+
+- name: DB — apt를 lb 프록시로
+  hosts: db
+  become: true
+  tasks:
+    - name: 저장소가 http인지 확인 (프록시는 http 저장소만 중계)
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -rhoE '(URIs:|deb) +https://[^ ]+' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null || true
+      args: {executable: /bin/bash}
+      register: _https_repos
+      changed_when: false
+
+    - name: https 저장소가 있으면 중단
+      ansible.builtin.assert:
+        that: [_https_repos.stdout | length == 0]
+        fail_msg: "https 저장소가 있어 lb 프록시로 받을 수 없다: {{ _https_repos.stdout_lines }}"
+        quiet: true
+
+    - name: apt 프록시 설정
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/01zippay-proxy
+        content: |
+          // Ansible 관리. DB는 인터넷 직접 연결 없음 — 패키지는 lb의 apt-cacher-ng로 (S4 2차)
+          Acquire::http::Proxy "http://{{ lb_private_ip }}:3142";
+        mode: "0644"
 - name: 공통 — 패키지, 방화벽(ufw) 기본 정책
   hosts: all
   become: true
@@ -269,6 +319,68 @@
         port: "5432"
         src: "{{ item }}"
       loop: "{{ db_peer_ips | reject('equalto', private_ip) | list }}"
+
+    # ---- 나가는 연결 (S4 2차, 12/1) ----
+    # 1차 점검에서 db01·db02 → example.com HTTPS 전송이 성공했다. VR(Terraform)에서 막고, 서버에서도 한 번 더 막고 기록한다(두 겹, W7)
+    - name: 나가는 연결 허용 — 패키지 프록시(lb:3142)
+      community.general.ufw: {rule: allow, direction: out, proto: tcp, to_ip: "{{ lb_private_ip }}", to_port: "3142"}
+
+    - name: 나가는 연결 허용 — 복제(상대 DB 5432)
+      community.general.ufw: {rule: allow, direction: out, proto: tcp, to_ip: "{{ item }}", to_port: "5432"}
+      loop: "{{ db_peer_ips | reject('equalto', private_ip) | list }}"
+
+    - name: 나가는 연결 허용 — DNS·시간 동기화
+      community.general.ufw: {rule: allow, direction: out, proto: "{{ item.p }}", to_port: "{{ item.port }}"}
+      loop: [{p: udp, port: "53"}, {p: tcp, port: "53"}, {p: udp, port: "123"}]
+
+    # 클라우드 메타데이터(가상 라우터 :80) — 재부팅 때 cloud-init이 조회한다. 아래 80 차단보다 먼저
+    - name: 나가는 연결 허용 — 가상 라우터 메타데이터
+      community.general.ufw: {rule: allow, direction: out, proto: tcp, to_ip: "{{ ansible_default_ipv4.gateway }}", to_port: "80"}
+
+    # 외부 80·443 차단은 기본 정책으로도 막히지만, 별도 규칙으로 두어 막힌 횟수를 센다(지표 → 알림)
+    - name: 나가는 연결 차단·기록 — 외부 80·443
+      community.general.ufw: {rule: deny, direction: out, proto: tcp, to_port: "80,443", log: true}
+
+    - name: 나가는 연결 기본 정책 — 거부
+      community.general.ufw: {state: enabled, policy: deny, direction: outgoing}
+
+    - name: node_exporter textfile 디렉터리
+      ansible.builtin.file: {path: /var/lib/prometheus/node-exporter, state: directory, mode: "0755"}
+
+    - name: 차단 횟수 지표 스크립트
+      ansible.builtin.copy: {src: files/zippay-egress-metric.sh, dest: /usr/local/sbin/zippay-egress-metric, mode: "0755"}
+
+    - name: 차단 횟수 지표 — 15초마다 (systemd timer)
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/zippay-egress-metric.{{ item.ext }}"
+        content: "{{ item.body }}"
+        mode: "0644"
+      loop:
+        - ext: service
+          body: |
+            [Unit]
+            Description=zippay: 외부로 나가다 막힌 패킷 수를 node_exporter 지표로
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/local/sbin/zippay-egress-metric
+        - ext: timer
+          body: |
+            [Unit]
+            Description=zippay-egress-metric 15초마다
+            [Timer]
+            OnBootSec=30s
+            OnUnitActiveSec=15s
+            AccuracySec=1s
+            [Install]
+            WantedBy=timers.target
+      register: _egress_units
+
+    - name: 차단 횟수 지표 타이머 켜기
+      ansible.builtin.systemd:
+        name: zippay-egress-metric.timer
+        state: started
+        enabled: true
+        daemon_reload: "{{ _egress_units is changed }}"
 
     # 여기까지의 pg_hba·설정을 standby 초기화(pg_basebackup) 전에 primary에 적용한다
     - name: 설정 반영 (reload)

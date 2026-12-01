@@ -39,6 +39,16 @@ groups:
         annotations:
           summary: "{{ $labels.host }} PostgreSQL 포트 연결 30초 이상 실패"
 
+  # S4 2차(12/1): DB가 외부(80·443)로 나가려다 막힘 = 침해·오설정 의심. 결제 데이터 서버는 외부로 나갈 일이 없다
+  - name: zippay-security
+    rules:
+      - alert: DbEgressBlocked
+        expr: increase(zippay_egress_blocked_packets_total[2m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.host }}에서 외부(80·443)로 나가려는 연결 차단 — 최근 2분 {{ $value | printf \"%.0f\" }}패킷. 침해 여부 확인"
+
   # SLO 99.9%(에러 버짓 0.1%). 빠른 소진: 1시간·5분 창 모두에서 버짓을 14.4배 속도로 태우면(30일 버짓의 2%를 1시간에)
   - name: zippay-slo
     rules:

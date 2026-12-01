@@ -99,6 +99,9 @@ resource "cloudstack_firewall" "db" {
 # 이 수업의 격리망 오퍼링은 egressdefaultpolicy=false — 아웃바운드 기본 전면 차단(W1).
 # 필요한 것만 연다: DNS, HTTP·HTTPS(apt), lb → 앱 계층 포트.
 # provider 0.5의 egress 규칙은 출발지(cidr_list)만 지정할 수 있어 목적지는 앱 계층 방화벽(ufw·NetworkPolicy)이 좁힌다.
+# S4 2차(12/1): 예전엔 80·443을 격리망 전체(network_cidr)에 열어 결제 데이터가 있는 DB도 인터넷으로 HTTPS 전송이 됐다
+#   (1차 점검: db01·db02 → example.com 전송 성공). 80·443·앱·모니터링 포트는 lb만, DB의 apt는 lb의 패키지 프록시(3142)로.
+#   DNS(53)는 격리망 전체에 남는다 — DNS로 데이터를 빼내는 경로는 남은 위험(리포트).
 resource "cloudstack_egress_firewall" "this" {
   network_id = var.network_id
 
@@ -111,6 +114,12 @@ resource "cloudstack_egress_firewall" "this" {
   rule {
     cidr_list = [var.network_cidr]
     protocol  = "tcp"
-    ports     = concat(["53", "80", "443"], var.app_ports, var.monitoring_ports)
+    ports     = ["53"]
+  }
+
+  rule {
+    cidr_list = var.egress_source_cidrs
+    protocol  = "tcp"
+    ports     = concat(["80", "443"], var.app_ports, var.monitoring_ports)
   }
 }

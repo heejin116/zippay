@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# 커밋 직전에 스테이징된 변경에서 시크릿을 찾는다(gitleaks). 찾으면 커밋을 막는다.
+# S4 1차(12/1): 더미 결제 키를 커밋·push해도 아무것도 막지 않았다 → 공개 저장소에 올라가기 "전에" 막는 첫 번째 방어선.
+# 켜기(저장소마다 한 번): git config core.hooksPath .githooks
+# 우회(--no-verify)할 수 있으므로 CI(secret-scan.yml)가 두 번째 방어선이다.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-commit] gitleaks가 없어 시크릿 검사를 건너뜁니다 (brew install gitleaks). CI에서 다시 검사합니다." >&2
+  exit 0
+fi
+gitleaks git --pre-commit --staged --redact --no-banner -v || {
+  echo "" >&2
+  echo "[pre-commit] 시크릿으로 보이는 값이 있어 커밋을 막았습니다. 값은 secrets.yml 등 저장소 밖에 두세요." >&2
+  echo "             이미 push된 값이면 지우는 것으로 끝나지 않습니다 — 키를 교체하세요(infra/scripts/rotate_jwt.sh 참고)." >&2
+  exit 1
+}

@@ -99,4 +99,7 @@ module "edge" {
 
   # 공인 IP는 격리망이 구현(첫 VM 배치)된 뒤에 할당된다 (probe에서 확인)
   depends_on = [module.lb, module.db]
+
+  # S4 2차: 인터넷(80·443)·앱·모니터링으로 나가는 건 lb만
+  egress_source_cidrs = ["${module.lb.ips[0]}/32"]
 }
