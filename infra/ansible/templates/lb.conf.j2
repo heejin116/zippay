@@ -46,7 +46,7 @@ server {
 
     # 한 대가 죽으면 다른 대로 재시도. POST(충전 등)는 nginx 기본값대로 재시도하지 않는다 — 결제 중복 방지
     proxy_next_upstream error timeout http_502 http_503;
-    proxy_connect_timeout 2s;
+    proxy_connect_timeout 1s;   # 2s → 1s (S1 1차 12/1): 꺼진 노드의 30080 연결을 오래 기다리지 않고 다른 노드로. 같은 클라우드 안 연결은 수 ms
 
     location /actuator/ { return 404; }
 

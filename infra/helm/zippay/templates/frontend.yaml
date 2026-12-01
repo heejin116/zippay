@@ -30,6 +30,7 @@ spec:
       priorityClassName: {{ .Values.priorityClass.name }}
       {{- end }}
       {{- include "zippay.spread" "zippay-frontend" | nindent 6 }}
+      {{- include "zippay.nodeFailureTolerations" . | nindent 6 }}
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

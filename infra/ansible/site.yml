@@ -556,6 +556,39 @@
     - name: Prometheus 서비스
       ansible.builtin.service: {name: prometheus, state: started, enabled: true}
 
+    # 알림 전달: Alertmanager → Slack (S1 2차 개선, 12/1). secrets.yml에 slack_webhook_url이 없으면 건너뛴다
+    - name: Alertmanager 설치
+      ansible.builtin.apt:
+        name: prometheus-alertmanager
+        update_cache: true
+        cache_valid_time: 3600
+      when: slack_webhook_url is defined
+
+    - name: Slack 웹훅 주소 (설정 파일과 분리, prometheus 사용자만 읽기)
+      ansible.builtin.copy:
+        content: "{{ slack_webhook_url }}"
+        dest: /etc/prometheus/alertmanager_slack_url
+        owner: root
+        group: prometheus
+        mode: "0640"
+      no_log: true
+      notify: restart alertmanager
+      when: slack_webhook_url is defined
+
+    - name: Alertmanager 설정 (라우팅·Slack)
+      ansible.builtin.copy:
+        src: files/alertmanager.yml
+        dest: /etc/prometheus/alertmanager.yml
+        mode: "0644"
+        validate: amtool check-config %s
+      notify: restart alertmanager
+      when: slack_webhook_url is defined
+
+    # 9093은 ufw 기본 정책(들어오는 연결 거부)으로 외부에서 막힌다 — Prometheus가 lb 안에서 localhost로 보낸다
+    - name: Alertmanager 서비스
+      ansible.builtin.service: {name: prometheus-alertmanager, state: started, enabled: true}
+      when: slack_webhook_url is defined
+
     # Grafana: 공식 저장소에서 설치 (6주차 A5와 같은 방법)
     - name: Grafana 저장소 키
       ansible.builtin.get_url:
@@ -664,4 +697,6 @@
       ansible.builtin.service: {name: grafana-server, state: restarted}
     - name: restart blackbox
       ansible.builtin.service: {name: prometheus-blackbox-exporter, state: restarted}
+    - name: restart alertmanager
+      ansible.builtin.service: {name: prometheus-alertmanager, state: restarted}
 

@@ -1,0 +1,16 @@
+# Ansible 관리 파일. Alertmanager(lb) — Prometheus 알림을 사람에게 전달한다(Slack).
+# S1 1차(12/1): 알림은 FIRING이 됐지만 Prometheus 화면에만 있어 새벽이면 아무도 모른다 → Slack 채널로 푸시.
+# 웹훅 주소는 이 파일에 쓰지 않는다(저장소에 올라가는 파일). secrets.yml → 서버의 별도 파일(0640)로만 둔다.
+route:
+  receiver: slack
+  group_by: [alertname, host]
+  group_wait: 5s        # 같은 알림을 묶으려고 기다리는 시간(기본 30초). 장애 알림은 빨리 보내는 쪽을 택한다
+  group_interval: 1m
+  repeat_interval: 4h   # 해결 안 되면 4시간마다 다시
+receivers:
+  - name: slack
+    slack_configs:
+      - api_url_file: /etc/prometheus/alertmanager_slack_url
+        send_resolved: true
+        title: '{{ if eq .Status "firing" }}[장애] {{ else }}[해제] {{ end }}{{ .CommonLabels.alertname }}{{ with .CommonLabels.host }} · {{ . }}{{ end }}'
+        text: '{{ range .Alerts }}• {{ .Annotations.summary }}{{ "\n" }}{{ end }}'

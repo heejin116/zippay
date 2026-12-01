@@ -19,6 +19,17 @@ groups:
         annotations:
           summary: "결제 API(로그인·DB 경로) 합성 요청 30초 이상 실패"
 
+      # 간헐 실패 — 1분 성공률 90% 미만. "30초 연속 실패"(ZippayApiDown)는 실패가 띄엄띄엄이면 중간 성공에 초기화되어 놓친다
+      # (S1 1차 12/1: 노드 정지 후 48초간 요청 4~5건 중 1건꼴 실패, ZippayApiDown은 PENDING → 해제로 끝남).
+      # 합성 요청 5초 간격 = 1분 12회 → 2회 이상 실패면 발화
+      - alert: ZippayApiDegraded
+        expr: avg_over_time(probe_success{probe="api_db"}[1m]) < 0.9
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "결제 API 1분 성공률 {{ $value | humanizePercentage }} (90% 미만) — 간헐 실패"
+
       # PostgreSQL 포트 연결 실패 — 어느 DB인지(host). standby가 죽어도 이중화가 깨진 것이라 알린다
       - alert: PostgresDown
         expr: probe_success{probe="pg"} == 0

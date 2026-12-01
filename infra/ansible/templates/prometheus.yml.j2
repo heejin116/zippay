@@ -5,6 +5,14 @@ global:
 
 rule_files:
   - /etc/prometheus/rules/*.yml
+{% if slack_webhook_url is defined %}
+
+# FIRING된 알림을 Alertmanager(lb 로컬)로 보내 Slack으로 전달한다 (S1 2차 개선)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["localhost:9093"]
+{% endif %}
 
 scrape_configs:
   - job_name: prometheus
@@ -31,9 +39,10 @@ scrape_configs:
 {% endfor %}
 
   # ---- 합성 요청(blackbox_exporter, lb 로컬 :9115) — SLI와 장애 탐지 ----
-  # api_db: lb nginx(https) → K8s → backend → DB 전 구간을 15초마다 POST 로그인(401이면 성공)
+  # api_db: lb nginx(https) → K8s → backend → DB 전 구간을 5초마다 POST 로그인(401이면 성공)
+  # 15초 → 5초 (S1 1차 12/1): 15초에 한 번 찍어 보면 띄엄띄엄 실패를 놓친다. 1분 12회로 성공률 알림(ZippayApiDegraded)을 계산
   - job_name: blackbox_http
-    scrape_interval: 15s
+    scrape_interval: 5s
     metrics_path: /probe
     static_configs:
       - targets: ["https://127.0.0.1/api/auth/login"]

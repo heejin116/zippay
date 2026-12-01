@@ -46,6 +46,7 @@ spec:
       priorityClassName: {{ .Values.priorityClass.name }}
       {{- end }}
       {{- include "zippay.spread" "zippay-backend" | nindent 6 }}
+      {{- include "zippay.nodeFailureTolerations" . | nindent 6 }}
       automountServiceAccountToken: false   # 앱이 K8s API를 쓰지 않는다
       securityContext:
         runAsNonRoot: true

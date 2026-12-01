@@ -34,3 +34,20 @@ securityContext:
   capabilities:
     drop: ["ALL"]
 {{- end }}
+
+{{/* 노드 장애 시 파드를 다른 노드로 옮기기까지의 대기 시간.
+     K8s 기본은 노드가 NotReady/Unreachable이 된 뒤 300초를 기다린다 → S1 1차(12/1)에서 백엔드 1개로 5분 26초를 버텼다.
+     짧게 하면 빨리 옮기지만, 잠깐의 네트워크 끊김에도 파드를 옮겨 불필요한 재시작이 생길 수 있다(트레이드오프). */}}
+{{- define "zippay.nodeFailureTolerations" -}}
+{{- with .Values.nodeFailure.tolerationSeconds -}}
+tolerations:
+  - key: node.kubernetes.io/not-ready
+    operator: Exists
+    effect: NoExecute
+    tolerationSeconds: {{ . }}
+  - key: node.kubernetes.io/unreachable
+    operator: Exists
+    effect: NoExecute
+    tolerationSeconds: {{ . }}
+{{- end }}
+{{- end }}

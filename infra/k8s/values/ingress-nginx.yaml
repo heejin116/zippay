@@ -25,3 +25,9 @@ controller:
   # lb가 넣은 X-Forwarded-For를 믿고 실제 클라이언트 IP를 백엔드에 넘긴다
   config:
     use-forwarded-headers: "true"
+    # 백엔드 파드로 TCP 연결을 맺을 때 기다리는 시간(초, 기본 5). 같은 클러스터 안 연결은 수 ms면 맺어진다.
+    # S1 1차(12/1): 노드가 꺼진 뒤 NotReady 판정까지 약 48초 동안 Endpoints에 죽은 파드가 남아,
+    # 그쪽으로 간 요청이 5초를 기다리다 클라이언트(3초 제한)가 먼저 끊었다(POST 13건 실패).
+    # 1초로 줄이면 연결 실패 → 다른 파드로 재시도(proxy-next-upstream 기본 "error timeout")가 3초 안에 끝난다.
+    # 연결 단계 실패는 요청이 아직 전달되지 않은 상태라, POST를 다른 파드로 넘겨도 중복 처리가 생기지 않는다.
+    proxy-connect-timeout: "1"

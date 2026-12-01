@@ -38,6 +38,11 @@ priorityClass:
   name: zippay-app
   value: 1000
 
+# 노드 장애 시 파드를 다른 노드로 옮기기까지 기다리는 시간(초). 비우면 K8s 기본 300초
+# S1 1차(12/1): 노드 정지 → 대체 파드 Ready까지 6분 14초(그중 300초가 이 대기) → 30초로
+nodeFailure:
+  tolerationSeconds: 30
+
 # drain할 때 backend·frontend가 동시에 0개가 되지 않게 한다
 pdb:
   minAvailable: 1
