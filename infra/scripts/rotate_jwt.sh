@@ -49,11 +49,22 @@ say "3/5 K8s Secret 갱신"
 # ④ 롤링 재시작 (maxUnavailable 0 — 새 파드가 Ready 된 뒤 옛 파드 종료, 무중단)
 kubectl -n zippay rollout restart deploy/zippay-backend >/dev/null
 kubectl -n zippay rollout status deploy/zippay-backend --timeout=300s >/dev/null
-say "4/5 backend 롤링 재시작 완료"
+say "4/5 backend 롤링 재시작 완료 (새 파드 Ready)"
+# rollout status는 새 파드가 Ready면 끝난다. 옛 키를 가진 옛 파드가 아직 종료 중(preStop 5초)이고 Ingress의 대상 목록 갱신도
+# 몇 초 늦어, 로그인은 옛 파드·조회는 새 파드로 가면 401이 난다(12/1 2차 첫 실행에서 확인) → 옛 파드가 다 사라질 때까지 기다린다
+while kubectl -n zippay get pods -l app.kubernetes.io/name=zippay-backend -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}{"\n"}{end}' | grep -q .; do sleep 1; done
+sleep 3
+say "4/5 옛 파드 종료 확인 (옛 키를 가진 파드 없음)"
 
-# ⑤ 확인
+# ⑤ 확인 (새 로그인은 몇 번 재시도 — Ingress 대상 갱신 지연 대비)
 old=$(code -b "$JAR" "$API/users/me")
-: > "$JAR"
-[ "$(code -c "$JAR" -X POST -H 'Content-Type: application/json' -d "$(J)" "$API/auth/login")" = 204 ] && new=$(code -b "$JAR" "$API/users/me") || new="로그인 실패"
+new="로그인 실패"
+for i in 1 2 3 4 5; do
+  : > "$JAR"
+  if [ "$(code -c "$JAR" -X POST -H 'Content-Type: application/json' -d "$(J)" "$API/auth/login")" = 204 ]; then
+    new=$(code -b "$JAR" "$API/users/me"); [ "$new" = 200 ] && break
+  fi
+  sleep 2
+done
 say "5/5 옛 토큰 /users/me $old (401이어야 함) · 새 로그인 /users/me $new (200이어야 함)"
 [ "$old" = 401 ] && [ "$new" = 200 ] && say "교체 완료 — 옛 키로 서명된 토큰 무효" || { say "확인 실패"; exit 1; }
