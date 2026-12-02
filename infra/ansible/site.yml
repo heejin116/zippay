@@ -341,6 +341,15 @@
     - name: 나가는 연결 차단·기록 — 외부 80·443
       community.general.ufw: {rule: deny, direction: out, proto: tcp, to_port: "80,443", log: true}
 
+    # 오탐 정리(12/1~2): 차단 후 1~2시간마다 DbEgressBlocked가 울림 → ufw 기록상 db01 → 146.75.50.49:443 70건 등.
+    # fwupd-refresh(펌웨어 메타데이터, CDN)가 마지막 실행 시각과 알림 시각이 일치. 가상 머신 DB는 펌웨어 갱신·로그인 뉴스·
+    # 추가 다운로드가 필요 없고, 이것들은 apt 프록시를 따르지 않고 인터넷에 직접 나간다 → 끈다(침해 알림을 살리려면 정상 소음을 없애야 한다)
+    - name: 인터넷에 직접 나가는 기본 타이머 끄기 (DB에 불필요)
+      ansible.builtin.command: systemctl mask --now {{ item }}
+      register: _mask
+      changed_when: "'Created symlink' in _mask.stderr or 'Created symlink' in _mask.stdout"
+      loop: [fwupd-refresh.timer, motd-news.timer, update-notifier-download.timer]
+
     - name: 나가는 연결 기본 정책 — 거부
       community.general.ufw: {state: enabled, policy: deny, direction: outgoing}
 
