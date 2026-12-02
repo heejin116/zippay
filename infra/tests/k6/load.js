@@ -17,7 +17,13 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import exec from 'k6/execution';
-import { randomItem, uuidv4 } from 'https://jslib.k6.io/k6-utils/1.4.0/index.js';
+// 외부 jslib(k6-utils) 대신 직접 구현 — 실행할 때 인터넷에서 코드를 받아 오지 않고, 라이선스가 불분명한 의존성을 두지 않는다(12/3).
+// 동작은 같다: 배열에서 무작위 1개, 충전마다 다른 멱등성 키(UUID v4 형식)
+const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const uuidv4 = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+  const r = (Math.random() * 16) | 0;
+  return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+});
 
 const BASE_URL = __ENV.BASE_URL;          // 예: https://10.0.1.50 (lb 공인 IP)
 const SCENARIO = __ENV.SCENARIO || 'steady';
