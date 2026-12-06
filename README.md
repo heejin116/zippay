@@ -3,9 +3,9 @@
 > **「인프라 설계 및 구축」 최종 과제 (32230136 강희진) — 채점용 안내**
 > - 리포트: [infra/docs/REPORT.pdf](infra/docs/REPORT.pdf) · [infra/docs/REPORT.md](infra/docs/REPORT.md)
 > - 인프라 README(구성도·주요 수치·실행 방법): [infra/README.md](infra/README.md)
-> - 시나리오: [infra/scenarios/](infra/scenarios/) · AI 활용 기록: [infra/ai-log.md](infra/ai-log.md) · 오픈소스: [infra/THIRD_PARTY.md](infra/THIRD_PARTY.md) · 증빙: `infra/evidence/`(제출 zip에 마스킹본으로 포함)
+> - 시나리오: [infra/scenarios/](infra/scenarios/) · AI 활용 기록: [infra/ai-log.md](infra/ai-log.md) · 오픈소스: [infra/THIRD_PARTY.md](infra/THIRD_PARTY.md) · 증빙(IP·개인정보 마스킹): [infra/evidence/](infra/evidence/)
 > - 공개 저장소: https://github.com/heejin116/zippay
-> - zippay는 내가 개발 중인 개인 프로젝트이며 실제 Zip Pay(Zip Co)와는 무관하다.
+> - zippay는 개발 중인 개인 프로젝트이며 실제 Zip Pay(Zip Co)와는 무관하다.
 
 ![전체 구성도](infra/docs/images/architecture.png)
 
