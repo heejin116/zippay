@@ -1,0 +1,392 @@
+== [1/4] terraform apply
+[0m[1mdata.cloudstack_service_offering.medium: Reading...[0m[0m
+[0m[1mdata.cloudstack_zone.dku: Reading...[0m[0m
+[0m[1mdata.cloudstack_template.ubuntu: Reading...[0m[0m
+[0m[1mdata.cloudstack_service_offering.small: Reading...[0m[0m
+[0m[1mdata.cloudstack_service_offering.small: Read complete after 1s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba][0m
+[0m[1mdata.cloudstack_zone.dku: Read complete after 1s [id=7b9de49f-6879-4b4e-8c0c-13f7ff0a86d4][0m
+[0m[1mdata.cloudstack_service_offering.medium: Read complete after 1s [id=4ef06575-4528-437c-a104-1efafeac3766][0m
+[0m[1mdata.cloudstack_template.ubuntu: Read complete after 1s [id=5e526193-3f7d-4929-bf6b-bc3360f2a3d8][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+Terraform will perform the following actions:
+
+[1m  # cloudstack_ssh_keypair.admin[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_ssh_keypair" "admin" {
+      [32m+[0m[0m fingerprint = (known after apply)
+      [32m+[0m[0m id          = (known after apply)
+      [32m+[0m[0m name        = "zippay-32230136"
+      [32m+[0m[0m private_key = (known after apply)
+      [32m+[0m[0m public_key  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBnzhWikmVikT5wyde0/wJebQI7/WIr3MQtLTqmFKIsO dku-infra-32230136"
+    }
+
+[1m  # module.db.cloudstack_disk.this["db01-32230136-backup"][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_disk" "this" {
+      [32m+[0m[0m attach             = true
+      [32m+[0m[0m device_id          = 2
+      [32m+[0m[0m disk_offering      = "Small"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m name               = "db01-32230136-backup"
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m reattach_on_change = false
+      [32m+[0m[0m shrink_ok          = false
+      [32m+[0m[0m size               = (known after apply)
+      [32m+[0m[0m tags               = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.db.cloudstack_disk.this["db01-32230136-data"][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_disk" "this" {
+      [32m+[0m[0m attach             = true
+      [32m+[0m[0m device_id          = 1
+      [32m+[0m[0m disk_offering      = "Small"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m name               = "db01-32230136-data"
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m reattach_on_change = false
+      [32m+[0m[0m shrink_ok          = false
+      [32m+[0m[0m size               = (known after apply)
+      [32m+[0m[0m tags               = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.db.cloudstack_instance.this[0][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "db01-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "db01-32230136"
+      [32m+[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587"
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "4ef06575-4528-437c-a104-1efafeac3766"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "c2b75b6f23cdfe9751d0328d104b6b9c21bdb044"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1m  # module.lb.cloudstack_instance.this[0][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "lb-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "lb-32230136"
+      [32m+[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587"
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "aef579fb-925b-4ef3-afa4-1aa72a3903ba"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "e42d14e1197da0ee511f045fe16f3cbd21962c3b"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1m  # module.web.cloudstack_instance.this[0][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "web01-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "web01-32230136"
+      [32m+[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587"
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "4ef06575-4528-437c-a104-1efafeac3766"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "741c8af41cdab42bf825127f98d1e3cd3f71b0d2"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1m  # module.web.cloudstack_instance.this[1][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "web02-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "web02-32230136"
+      [32m+[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587"
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "4ef06575-4528-437c-a104-1efafeac3766"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "741c8af41cdab42bf825127f98d1e3cd3f71b0d2"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1mPlan:[0m [0m7 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  [32m+[0m[0m ansible_inventory = (known after apply)
+  [32m+[0m[0m db_ip             = (known after apply)
+  [32m+[0m[0m lb_ip             = (known after apply)
+  [32m+[0m[0m web_ips           = [
+      [32m+[0m[0m (known after apply),
+      [32m+[0m[0m (known after apply),
+    ]
+[0m[1mcloudstack_ssh_keypair.admin: Creating...[0m[0m
+[0m[1mcloudstack_ssh_keypair.admin: Creation complete after 0s [id=zippay-32230136][0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Creating...[0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Creating...[0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Creating...[0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Creation complete after 22s [id=a0a4e78d-0fa7-459b-9743-39785c09a34a][0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Creation complete after 37s [id=3ffac2da-67e7-4725-988f-7ba451f78fe0][0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Still creating... [00m40s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m40s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m50s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Still creating... [00m50s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Creation complete after 56s [id=12acc5ad-e1d4-465b-9bdc-9a3b79f6714b][0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [01m00s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Creation complete after 1m7s [id=e6dff966-9d0a-471c-8ec9-c07993895a22][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Creation complete after 3s [id=5504eab2-d536-49e7-8332-12599a1744da][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Creation complete after 11s [id=b3cafbb9-3946-40a2-8448-74a5086c2498][0m
+[0m[1m[32m
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.[0m
+[0m[1m[32m
+Outputs:
+
+[0mansible_inventory = <<EOT
+[lb]
+lb-32230136 ansible_host=<node-8>
+
+[web]
+web01-32230136 ansible_host=<node-7>
+web02-32230136 ansible_host=<node-12>
+
+[db]
+db01-32230136 ansible_host=<node-13>
+
+[all:vars]
+ansible_user=ubuntu
+
+EOT
+db_ip = "<node-13>"
+lb_ip = "<node-8>"
+web_ips = [
+  "<node-7>",
+  "<node-12>",
+]
+== [2/4] Ansible 인벤토리 생성
+== [3/4] SSH 열릴 때까지 대기 후 Ansible
+
+PLAY [공통 — 패키지, 방화벽(ufw) 기본 정책] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lb-32230136]
+ok: [web02-32230136]
+ok: [web01-32230136]
+ok: [db01-32230136]
+
+TASK [시크릿 변수 확인] ********************************************************
+ok: [lb-32230136]
+
+TASK [접속한 클라이언트(VPN) 주소 확인] ****************************************
+ok: [lb-32230136]
+ok: [web02-32230136]
+ok: [db01-32230136]
+ok: [web01-32230136]
+
+TASK [SSH 허용 대역 결정] ******************************************************
+ok: [lb-32230136]
+ok: [web01-32230136]
+ok: [web02-32230136]
+ok: [db01-32230136]
+
+TASK [SSH 허용 대역 출력 (기록용)] *********************************************
+ok: [lb-32230136] => {
+    "msg": "클라이언트 <vpn-1> → SSH 허용 ['10.0.0.0/24']"
+}
+
+TASK [ufw 설치] ****************************************************************
+ok: [lb-32230136]
+ok: [web01-32230136]
+ok: [web02-32230136]
+ok: [db01-32230136]
+
+TASK [SSH 허용 (VPN 대역만)] ***************************************************
+changed: [lb-32230136] => (item=10.0.0.0/24)
+changed: [db01-32230136] => (item=10.0.0.0/24)
+changed: [web01-32230136] => (item=10.0.0.0/24)
+changed: [web02-32230136] => (item=10.0.0.0/24)
+
+TASK [기본 정책 — 들어오는 연결 거부, ufw 활성화] ******************************
+changed: [lb-32230136]
+changed: [web02-32230136]
+changed: [db01-32230136]
+changed: [web01-32230136]
+
+PLAY [DB — 데이터·백업 디스크, PostgreSQL] *************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [db01-32230136]
+
+TASK [디스크 장치 확인 (Terraform device_id 1·2)] ******************************
+ok: [db01-32230136] => (item=/dev/vdb)
+ok: [db01-32230136] => (item=/dev/vdc)
+
+TASK [파일시스템 생성 (이미 있으면 건너뜀)] ************************************
+changed: [db01-32230136] => (item=/dev/vdb)
+changed: [db01-32230136] => (item=/dev/vdc)
+
+TASK [데이터 디스크를 /var/lib/postgresql에 마운트] ****************************
+changed: [db01-32230136]
+
+TASK [백업 디스크 마운트] ******************************************************
+changed: [db01-32230136]
+
+TASK [PostgreSQL 16 설치] ******************************************************
+changed: [db01-32230136]
+
+TASK [외부 접속 수신] **********************************************************
+changed: [db01-32230136]
+
+TASK [pg_hba — web VM에서만 zippay DB 접속 허용] *******************************
+changed: [db01-32230136]
+
+TASK [앱 계정] *****************************************************************
+[WARNING]: Module remote_tmp /var/lib/postgresql/.ansible/tmp did not exist and was created with a mode of 0700, this may cause issues when running as another user. To avoid this, create the remote_tmp dir with the correct permissions manually
+changed: [db01-32230136]
+
+TASK [앱 DB (소유자 = 앱 계정, 스키마는 앱의 Flyway가 만든다)] *****************
+changed: [db01-32230136]
+
+TASK [5432는 web VM에서만] *****************************************************
+changed: [db01-32230136] => (item=<node-7>)
+changed: [db01-32230136] => (item=<node-12>)
+
+RUNNING HANDLER [restart postgresql] *******************************************
+changed: [db01-32230136]
+
+RUNNING HANDLER [reload postgresql] ********************************************
+changed: [db01-32230136]
+
+PLAY [web — Docker, zippay 앱 계층] ********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web01-32230136]
+ok: [web02-32230136]
+
+TASK [이미지 태그 확인] ********************************************************
+ok: [web01-32230136]
+ok: [web02-32230136]
+
+TASK [Docker 설치] *************************************************************
+changed: [web01-32230136]
+changed: [web02-32230136]
+
+TASK [Docker 서비스] ***********************************************************
+ok: [web02-32230136]
+ok: [web01-32230136]
+
+TASK [앱 디렉터리] *************************************************************
+changed: [web01-32230136]
+changed: [web02-32230136]
+
+TASK [compose 파일] ************************************************************
+changed: [web02-32230136]
+changed: [web01-32230136]
+
+TASK [이미지 태그 (.env — compose가 읽는다)] ***********************************
+changed: [web02-32230136]
+changed: [web01-32230136]
+
+TASK [백엔드 시크릿 (0600, 저장소 밖)] *****************************************
+changed: [web01-32230136]
+changed: [web02-32230136]
+
+TASK [앱 기동] *****************************************************************
+changed: [web01-32230136]
+changed: [web02-32230136]
+
+TASK [백엔드 헬스체크] *********************************************************
+FAILED - RETRYING: [web01-32230136]: 백엔드 헬스체크 (29 retries left).
+FAILED - RETRYING: [web02-32230136]: 백엔드 헬스체크 (29 retries left).
+FAILED - RETRYING: [web01-32230136]: 백엔드 헬스체크 (28 retries left).
+FAILED - RETRYING: [web02-32230136]: 백엔드 헬스체크 (28 retries left).
+ok: [web02-32230136]
+ok: [web01-32230136]
+
+TASK [앱 포트는 LB에서만] ******************************************************
+changed: [web02-32230136] => (item=8080)
+changed: [web01-32230136] => (item=8080)
+changed: [web02-32230136] => (item=8081)
+changed: [web01-32230136] => (item=8081)
+
+PLAY [LB — nginx, TLS 종료, 경로 분기] *****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lb-32230136]
+
+TASK [nginx 설치] **************************************************************
+changed: [lb-32230136]
+
+TASK [인증서 디렉터리] *********************************************************
+changed: [lb-32230136]
+
+TASK [자체 서명 인증서 (한 번만 생성)] *****************************************
+changed: [lb-32230136]
+
+TASK [사이트 설정] *************************************************************
+changed: [lb-32230136]
+
+TASK [사이트 활성화] ***********************************************************
+changed: [lb-32230136]
+
+TASK [기본 사이트 비활성화] ****************************************************
+changed: [lb-32230136]
+
+TASK [80·443 공개] *************************************************************
+changed: [lb-32230136] => (item=80)
+changed: [lb-32230136] => (item=443)
+
+RUNNING HANDLER [reload nginx] *************************************************
+changed: [lb-32230136]
+
+PLAY RECAP *********************************************************************
+db01-32230136              : ok=19   changed=13   unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+lb-32230136                : ok=17   changed=10   unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web01-32230136             : ok=17   changed=9    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web02-32230136             : ok=17   changed=9    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+== [4/4] LB 경유 헬스체크 (자체 서명이라 -k)
+OK: https://<node-8> (프론트 200, API 401 = 백엔드 응답)

@@ -1,0 +1,16 @@
+DB <node-5> · 2026-11-14T15:40:36+09:00
+== [1] 지금 백업 1회
+  파일 zippay_20261114_064039.dump (17599 bytes), 백업 0.17s
+== [2] 장애 가정: 원본 DB를 잃었다고 보고 백업으로 새 DB 복구
+== [3] 검증: 테이블별 행 수 비교 (원본 vs 복구)
+  flyway_schema_history        원본      3  복구      3  OK
+  ledger_entries               원본      0  복구      0  OK
+  ledger_transactions          원본      0  복구      0  OK
+  users                        원본      0  복구      0  OK
+  wallets                      원본      0  복구      0  OK
+== [4] RPO: 주기 백업 기록 (cron)
+*/15 * * * * /usr/local/bin/zippay-backup.sh
+2026-11-14T06:40:39+00:00 ok zippay_20261114_064039.dump 17599B
+
+RTO(복구 소요) 1.62s · 불일치 테이블 0개 · RPO 상한 = 백업 주기
+주의: 현재 데이터가 적어 RTO가 짧다. 데이터량이 늘면 비례해서 늘어난다.

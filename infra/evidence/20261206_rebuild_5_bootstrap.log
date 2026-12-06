@@ -1,0 +1,104 @@
+== metrics-server 3.14.0
+Release "metrics-server" does not exist. Installing it now.
+NAME: metrics-server
+LAST DEPLOYED: Sun Dec  6 15:12:32 2026
+NAMESPACE: kube-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+***********************************************************************
+* Metrics Server                                                      *
+***********************************************************************
+  Chart version: 3.14.0
+  App version:   0.9.0
+  Image tag:     registry.k8s.io/metrics-server/metrics-server:v0.9.0
+***********************************************************************
+== ingress-nginx 4.15.1
+Release "ingress-nginx" does not exist. Installing it now.
+NAME: ingress-nginx
+LAST DEPLOYED: Sun Dec  6 15:13:00 2026
+NAMESPACE: ingress-nginx
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+The ingress-nginx controller has been installed.
+Get the application URL by running these commands:
+  export HTTP_NODE_PORT=30080
+  export HTTPS_NODE_PORT=$(kubectl get service --namespace ingress-nginx ingress-nginx-controller --output jsonpath="{.spec.ports[1].nodePort}")
+  export NODE_IP="$(kubectl get nodes --output jsonpath="{.items[0].status.addresses[1].address}")"
+
+  echo "Visit http://${NODE_IP}:${HTTP_NODE_PORT} to access your application via HTTP."
+  echo "Visit https://${NODE_IP}:${HTTPS_NODE_PORT} to access your application via HTTPS."
+
+An example Ingress that makes use of the controller:
+  apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: example
+    namespace: foo
+  spec:
+    ingressClassName: nginx
+    rules:
+      - host: www.example.com
+        http:
+          paths:
+            - pathType: Prefix
+              backend:
+                service:
+                  name: exampleService
+                  port:
+                    number: 80
+              path: /
+    # This section is only required if TLS is to be enabled for the Ingress
+    tls:
+      - hosts:
+        - www.example.com
+        secretName: example-tls
+
+If TLS is enabled for the Ingress, a Secret containing the certificate and key must also be provided:
+
+  apiVersion: v1
+  kind: Secret
+  metadata:
+    name: example-tls
+    namespace: foo
+  data:
+    tls.crt: <base64 encoded cert>
+    tls.key: <base64 encoded key>
+  type: kubernetes.io/tls
+== node-exporter 4.53.1 (worker만, lb Prometheus가 수집)
+Release "node-exporter" does not exist. Installing it now.
+NAME: node-exporter
+LAST DEPLOYED: Sun Dec  6 15:13:48 2026
+NAMESPACE: monitoring
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+1. Get the application URL by running these commands:
+  export POD_NAME=$(kubectl get pods --namespace monitoring -l "app.kubernetes.io/name=prometheus-node-exporter,app.kubernetes.io/instance=node-exporter" -o jsonpath="{.items[0].metadata.name}")
+  echo "Visit http://127.0.0.1:9100 to use your application"
+  kubectl port-forward --namespace monitoring $POD_NAME 9100
+== NetworkPolicy (ingress-nginx는 lb에서만)
+networkpolicy.networking.k8s.io/ingress-from-lb-only created
+== 확인
+NAME                             READY   STATUS    RESTARTS   AGE   IP                NODE                            NOMINATED NODE   READINESS GATES
+ingress-nginx-controller-66hfn   1/1     Running   0          41s   <pod-5>     k8s-32230136-node-1a249e95d92   <none>           <none>
+ingress-nginx-controller-7pjvg   1/1     Running   0          41s   <pod-6>      k8s-32230136-node-1a249e9cd9e   <none>           <none>
+ingress-nginx-controller-wg5h8   1/1     Running   0          41s   <pod-7>   k8s-32230136-node-1a249e8f0ba   <none>           <none>
+NAME                       TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+ingress-nginx-controller   NodePort   <pod-8>   <none>        80:30080/TCP   41s
+NAME                                           READY   STATUS    RESTARTS   AGE   IP           NODE                            NOMINATED NODE   READINESS GATES
+node-exporter-prometheus-node-exporter-l2mrn   1/1     Running   0          8s    <node-10>   k8s-32230136-node-1a249e95d92   <none>           <none>
+node-exporter-prometheus-node-exporter-nw756   1/1     Running   0          8s    <node-11>   k8s-32230136-node-1a249e9cd9e   <none>           <none>
+node-exporter-prometheus-node-exporter-pzb6j   1/1     Running   0          8s    <node-9>   k8s-32230136-node-1a249e8f0ba   <none>           <none>
+NAME                               CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+k8s-32230136-control-1a249e8860a   194m         9%       1255Mi          32%         
+k8s-32230136-node-1a249e8f0ba      131m         6%       821Mi           21%         
+k8s-32230136-node-1a249e95d92      61m          3%       818Mi           21%         
+k8s-32230136-node-1a249e9cd9e      73m          3%       817Mi           21%         

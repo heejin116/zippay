@@ -1,0 +1,472 @@
+db02-32230136 | SUCCESS => {
+    "changed": false,
+    "elapsed": 3
+}
+db01-32230136 | SUCCESS => {
+    "changed": false,
+    "elapsed": 3
+}
+lb-32230136 | SUCCESS => {
+    "changed": false,
+    "elapsed": 3
+}
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
+Origin: /Users/heejin/zippay/infra/ansible/site.yml:724:7
+
+722
+723     - name: Grafana 저장소
+724       ansible.builtin.apt_repository:
+          ^ column 7
+
+
+PLAY [패키지 프록시 — lb (apt-cacher-ng)] **************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lb-32230136]
+
+TASK [apt-cacher-ng 설치] ******************************************************
+changed: [lb-32230136]
+
+TASK [apt-cacher-ng 서비스] ****************************************************
+ok: [lb-32230136]
+
+TASK [3142는 DB에서만] *********************************************************
+changed: [lb-32230136] => (item=db01-32230136)
+changed: [lb-32230136] => (item=db02-32230136)
+
+PLAY [DB — apt를 lb 프록시로] **************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [db02-32230136]
+ok: [db01-32230136]
+
+TASK [저장소가 http인지 확인 (프록시는 http 저장소만 중계)] ********************
+ok: [db02-32230136]
+ok: [db01-32230136]
+
+TASK [https 저장소가 있으면 중단] **********************************************
+ok: [db02-32230136]
+ok: [db01-32230136]
+
+TASK [apt 프록시 설정] *********************************************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+PLAY [공통 — 패키지, 방화벽(ufw) 기본 정책] ************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+ok: [lb-32230136]
+
+TASK [시크릿 변수 확인] ********************************************************
+ok: [lb-32230136]
+
+TASK [접속한 클라이언트(VPN) 주소 확인] ****************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+ok: [lb-32230136]
+
+TASK [SSH 허용 대역 결정] ******************************************************
+ok: [lb-32230136]
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [SSH 허용 대역 출력 (기록용)] *********************************************
+ok: [lb-32230136] => {
+    "msg": "클라이언트 <vpn-1> → SSH 허용 ['10.0.0.0/24']"
+}
+
+TASK [ufw 설치] ****************************************************************
+ok: [lb-32230136]
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [SSH 허용 (VPN 대역만)] ***************************************************
+changed: [db01-32230136] => (item=10.0.0.0/24)
+changed: [db02-32230136] => (item=10.0.0.0/24)
+changed: [lb-32230136] => (item=10.0.0.0/24)
+
+TASK [기본 정책 — 들어오는 연결 거부, ufw 활성화] ******************************
+changed: [lb-32230136]
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [node_exporter 설치] ******************************************************
+changed: [lb-32230136]
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [node_exporter 서비스] ****************************************************
+ok: [db02-32230136]
+ok: [lb-32230136]
+ok: [db01-32230136]
+
+TASK [9100은 Prometheus(lb)에서만] *********************************************
+skipping: [lb-32230136]
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+PLAY [DB — 데이터·백업 디스크, PostgreSQL, 스트리밍 복제(primary·standby)] *****
+
+TASK [Gathering Facts] *********************************************************
+ok: [db02-32230136]
+ok: [db01-32230136]
+
+TASK [역할·복제 비밀번호 확인] *************************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [디스크 장치 확인 (Terraform device_id 1·2)] ******************************
+ok: [db02-32230136] => (item=/dev/vdb)
+ok: [db01-32230136] => (item=/dev/vdb)
+ok: [db02-32230136] => (item=/dev/vdc)
+ok: [db01-32230136] => (item=/dev/vdc)
+
+TASK [파일시스템 생성 (이미 있으면 건너뜀)] ************************************
+changed: [db02-32230136] => (item=/dev/vdb)
+changed: [db01-32230136] => (item=/dev/vdb)
+changed: [db01-32230136] => (item=/dev/vdc)
+changed: [db02-32230136] => (item=/dev/vdc)
+
+TASK [데이터 디스크를 /var/lib/postgresql에 마운트] ****************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [백업 디스크 마운트] ******************************************************
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [PostgreSQL 16 설치] ******************************************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [클러스터 설정 확인] ******************************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [클러스터 설정 생성 (기존 데이터가 있으면 그대로 다시 연결)] **************
+skipping: [db01-32230136]
+skipping: [db02-32230136]
+
+TASK [클러스터 생성·재연결 결과 (기록용)] **************************************
+skipping: [db01-32230136]
+skipping: [db02-32230136]
+
+TASK [standby 상태 확인] *******************************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [초기화가 필요한 standby인지] *********************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [초기화가 필요한 standby는 멈춰 둔다 (primary 2대 방지)] ******************
+skipping: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [PostgreSQL 기동] *********************************************************
+skipping: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [외부 접속 수신] **********************************************************
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [복제 설정] ***************************************************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [pg_hba — DB끼리 복제 허용 (격리망 사설 IP)] ******************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [pg_hba — 앱 계층에서만 zippay DB 접속 허용] ******************************
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [앱 계정] *****************************************************************
+[WARNING]: Module remote_tmp /var/lib/postgresql/.ansible/tmp did not exist and was created with a mode of 0700, this may cause issues when running as another user. To avoid this, create the remote_tmp dir with the correct permissions manually
+skipping: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [앱 DB (소유자 = 앱 계정, 스키마는 앱의 Flyway가 만든다)] *****************
+skipping: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [복제 계정 (primary)] *****************************************************
+skipping: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [복제 계정 비밀번호 파일 (.pgpass)] ***************************************
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [lb(blackbox)의 PostgreSQL 포트 확인 허용 (연결만, 인증은 pg_hba에서 거부)] ***
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [DB끼리 5432 허용 (복제, 격리망 사설 IP)] *********************************
+changed: [db01-32230136] => (item=<priv-3>)
+changed: [db02-32230136] => (item=<priv-2>)
+
+TASK [나가는 연결 허용 — 패키지 프록시(lb:3142)] *******************************
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [나가는 연결 허용 — 복제(상대 DB 5432)] ***********************************
+changed: [db02-32230136] => (item=<priv-2>)
+changed: [db01-32230136] => (item=<priv-3>)
+
+TASK [나가는 연결 허용 — DNS·시간 동기화] **************************************
+changed: [db02-32230136] => (item={'p': 'udp', 'port': '53'})
+changed: [db01-32230136] => (item={'p': 'udp', 'port': '53'})
+changed: [db02-32230136] => (item={'p': 'tcp', 'port': '53'})
+changed: [db01-32230136] => (item={'p': 'tcp', 'port': '53'})
+changed: [db02-32230136] => (item={'p': 'udp', 'port': '123'})
+changed: [db01-32230136] => (item={'p': 'udp', 'port': '123'})
+
+TASK [나가는 연결 허용 — 가상 라우터 메타데이터] *******************************
+[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS default to `True` is deprecated, top-level facts will not be auto injected after the change. This feature will be removed from ansible-core version 2.24.
+Origin: /Users/heejin/zippay/infra/ansible/site.yml:338:79
+
+336     # 클라우드 메타데이터(가상 라우터 :80) — 재부팅 때 cloud-init이 조회한다. 아래 80 차단보다 먼저
+337     - name: 나가는 연결 허용 — 가상 라우터 메타데이터
+338       community.general.ufw: {rule: allow, direction: out, proto: tcp, to_ip: "{{ ansible_default_ipv4.gateway }}...
+                                                                                  ^ column 79
+
+Use `ansible_facts["fact_name"]` (no `ansible_` prefix) instead.
+
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [나가는 연결 차단·기록 — 외부 80·443] *************************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [인터넷에 직접 나가는 기본 타이머 끄기 (DB에 불필요)] *********************
+changed: [db01-32230136] => (item=fwupd-refresh.timer)
+changed: [db02-32230136] => (item=fwupd-refresh.timer)
+changed: [db01-32230136] => (item=motd-news.timer)
+changed: [db02-32230136] => (item=motd-news.timer)
+changed: [db01-32230136] => (item=update-notifier-download.timer)
+changed: [db02-32230136] => (item=update-notifier-download.timer)
+
+TASK [나가는 연결 기본 정책 — 거부] ********************************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [node_exporter textfile 디렉터리] *****************************************
+ok: [db01-32230136]
+ok: [db02-32230136]
+
+TASK [차단 횟수 지표 스크립트] *************************************************
+changed: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [차단 횟수 지표 — 15초마다 (systemd timer)] *******************************
+changed: [db01-32230136] => (item={'ext': 'service', 'body': '[Unit]\nDescription=zippay: 외부로 나가다 막힌 패킷 수를 node_exporter 지표로\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/zippay-egress-metric\n'})
+changed: [db02-32230136] => (item={'ext': 'service', 'body': '[Unit]\nDescription=zippay: 외부로 나가다 막힌 패킷 수를 node_exporter 지표로\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/zippay-egress-metric\n'})
+changed: [db01-32230136] => (item={'ext': 'timer', 'body': '[Unit]\nDescription=zippay-egress-metric 15초마다\n[Timer]\nOnBootSec=30s\nOnUnitActiveSec=15s\nAccuracySec=1s\n[Install]\nWantedBy=timers.target\n'})
+changed: [db02-32230136] => (item={'ext': 'timer', 'body': '[Unit]\nDescription=zippay-egress-metric 15초마다\n[Timer]\nOnBootSec=30s\nOnUnitActiveSec=15s\nAccuracySec=1s\n[Install]\nWantedBy=timers.target\n'})
+
+TASK [차단 횟수 지표 타이머 켜기] **********************************************
+changed: [db01-32230136]
+changed: [db02-32230136]
+
+TASK [설정 반영 (reload)] ******************************************************
+
+TASK [설정 반영 (reload)] ******************************************************
+
+RUNNING HANDLER [restart postgresql] *******************************************
+skipping: [db02-32230136]
+changed: [db01-32230136]
+
+RUNNING HANDLER [reload postgresql] ********************************************
+skipping: [db02-32230136]
+changed: [db01-32230136]
+
+TASK [standby가 아직 복제 중이 아님 → 명시적으로 초기화하라고 알림] ************
+skipping: [db01-32230136]
+[ERROR]: Task failed: Action failed: db02-32230136는 standby 역할인데 아직 복제 중이 아니다. 데이터 디렉터리를 지우고 db01-32230136에서 받아 오려면 -e db_init_standby=true 를 붙여 다시 실행한다. (옛 primary를 standby로 되돌리는 경우에도 같다 — 그대로 켜면 primary 2대가 된다)
+Origin: /Users/heejin/zippay/infra/ansible/site.yml:401:7
+
+399     # 데이터 디렉터리를 지우는 작업이라 -e db_init_standby=true를 줬을 때만 한다.
+400     # 처음 만들 때, 그리고 승격 후 옛 primary를 standby로 다시 만들 때(split-brain 방지) 쓴다.
+401     - name: standby가 아직 복제 중이 아님 → 명시적으로 초기화하라고 알림
+          ^ column 7
+
+fatal: [db02-32230136]: FAILED! => {"changed": false, "msg": "db02-32230136는 standby 역할인데 아직 복제 중이 아니다. 데이터 디렉터리를 지우고 db01-32230136에서 받아 오려면 -e db_init_standby=true 를 붙여 다시 실행한다. (옛 primary를 standby로 되돌리는 경우에도 같다 — 그대로 켜면 primary 2대가 된다)"}
+
+TASK [standby 초기화 (pg_basebackup -R)] ***************************************
+skipping: [db01-32230136]
+
+TASK [복제 상태 (기록용)] ******************************************************
+ok: [db01-32230136]
+
+TASK [복제 상태 출력] **********************************************************
+ok: [db01-32230136] => {
+    "msg": "primary: ['(복제 연결 없음)']"
+}
+
+TASK [백업 디렉터리 (postgres 소유)] *******************************************
+changed: [db01-32230136]
+
+TASK [백업 스크립트] ***********************************************************
+changed: [db01-32230136]
+
+TASK [주기 백업 (cron, postgres 계정)] *****************************************
+ok: [db01-32230136]
+
+TASK [5432는 앱 계층에서만 (VR 방화벽과 이중 방어)] ****************************
+changed: [db01-32230136] => (item=<node-9>)
+changed: [db01-32230136] => (item=<node-10>)
+changed: [db01-32230136] => (item=<node-11>)
+
+PLAY [web — Docker, zippay 앱 계층] ********************************************
+skipping: no hosts matched
+
+PLAY [LB — nginx, TLS 종료, 경로 분기] *****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lb-32230136]
+
+TASK [app_stage 확인] **********************************************************
+ok: [lb-32230136]
+
+TASK [nginx 설치] **************************************************************
+changed: [lb-32230136]
+
+TASK [인증서 디렉터리] *********************************************************
+changed: [lb-32230136]
+
+TASK [자체 서명 인증서 (한 번만 생성)] *****************************************
+changed: [lb-32230136]
+
+TASK [정적 파일 캐시 디렉터리 (nginx 작업 사용자)] *****************************
+changed: [lb-32230136]
+
+TASK [사이트 설정] *************************************************************
+changed: [lb-32230136]
+
+TASK [사이트 활성화] ***********************************************************
+changed: [lb-32230136]
+
+TASK [기본 사이트 비활성화] ****************************************************
+changed: [lb-32230136]
+
+TASK [80·443 공개] *************************************************************
+changed: [lb-32230136] => (item=80)
+changed: [lb-32230136] => (item=443)
+
+RUNNING HANDLER [reload nginx] *************************************************
+changed: [lb-32230136]
+
+PLAY [관측 — Prometheus·Grafana·알림 룰 (lb, 6주차 구성)] **********************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lb-32230136]
+
+TASK [Grafana 비밀번호 확인] ***************************************************
+ok: [lb-32230136]
+
+TASK [Prometheus 설치] *********************************************************
+changed: [lb-32230136]
+
+TASK [알림 룰 디렉터리] ********************************************************
+changed: [lb-32230136]
+
+TASK [blackbox_exporter 설치] **************************************************
+changed: [lb-32230136]
+
+TASK [blackbox 모듈 설정] ******************************************************
+changed: [lb-32230136]
+
+TASK [blackbox_exporter는 lb 안에서만 (외부 9115 차단)] ************************
+changed: [lb-32230136]
+
+TASK [blackbox_exporter 서비스] ************************************************
+ok: [lb-32230136]
+
+TASK [알림 룰 (인스턴스·결제 API·PostgreSQL·SLO 소진)] *************************
+changed: [lb-32230136]
+
+TASK [수집 대상 (scrape_configs)] **********************************************
+changed: [lb-32230136]
+
+TASK [Prometheus 실행 옵션] ****************************************************
+changed: [lb-32230136]
+
+TASK [Prometheus 서비스] *******************************************************
+ok: [lb-32230136]
+
+TASK [Alertmanager 설치] *******************************************************
+changed: [lb-32230136]
+
+TASK [Slack 웹훅 주소 (설정 파일과 분리, prometheus 사용자만 읽기)] ************
+changed: [lb-32230136]
+
+TASK [Alertmanager 설정 (라우팅·Slack)] ****************************************
+changed: [lb-32230136]
+
+TASK [Alertmanager 서비스] *****************************************************
+ok: [lb-32230136]
+
+TASK [Grafana 저장소 키] *******************************************************
+changed: [lb-32230136]
+
+TASK [Grafana 저장소] **********************************************************
+changed: [lb-32230136]
+
+TASK [Grafana 설치] ************************************************************
+changed: [lb-32230136]
+
+TASK [Grafana 설정 (admin 비밀번호·가입 차단·외부 통신 끄기)] ******************
+changed: [lb-32230136] => (item=(censored due to no_log))
+changed: [lb-32230136] => (item=(censored due to no_log))
+changed: [lb-32230136] => (item=(censored due to no_log))
+changed: [lb-32230136] => (item=(censored due to no_log))
+
+TASK [Grafana 데이터소스 (Prometheus, uid 고정)] *******************************
+changed: [lb-32230136]
+
+TASK [Grafana 대시보드 폴더 등록] **********************************************
+changed: [lb-32230136]
+
+TASK [대시보드 디렉터리] *******************************************************
+changed: [lb-32230136]
+
+TASK [Node Exporter Full 대시보드 받기] ****************************************
+changed: [lb-32230136]
+
+TASK [SLO 대시보드 (가용성·에러 버짓·DB 포트)] *********************************
+changed: [lb-32230136]
+
+TASK [대시보드의 데이터소스 자리표시자를 고정 uid로] ***************************
+ok: [lb-32230136]
+
+TASK [Grafana 서비스] **********************************************************
+changed: [lb-32230136]
+
+TASK [Grafana(3000)·Prometheus(9090)는 관리 출발지만 (VR 방화벽과 이중 방어)] ***
+changed: [lb-32230136] => (item=['3000', '10.0.0.0/24'])
+changed: [lb-32230136] => (item=['9090', '10.0.0.0/24'])
+
+RUNNING HANDLER [restart prometheus] *******************************************
+changed: [lb-32230136]
+
+RUNNING HANDLER [restart grafana] **********************************************
+changed: [lb-32230136]
+
+RUNNING HANDLER [restart blackbox] *********************************************
+changed: [lb-32230136]
+
+RUNNING HANDLER [restart alertmanager] *****************************************
+changed: [lb-32230136]
+
+PLAY RECAP *********************************************************************
+db01-32230136              : ok=53   changed=35   unreachable=0    failed=0    skipped=5    rescued=0    ignored=0   
+db02-32230136              : ok=42   changed=27   unreachable=0    failed=1    skipped=8    rescued=0    ignored=0   
+lb-32230136                : ok=57   changed=40   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+

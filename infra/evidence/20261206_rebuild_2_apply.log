@@ -1,0 +1,518 @@
+[0m[1mdata.cloudstack_service_offering.small: Reading...[0m[0m
+[0m[1mdata.cloudstack_zone.dku: Reading...[0m[0m
+[0m[1mdata.cloudstack_template.ubuntu: Reading...[0m[0m
+[0m[1mdata.cloudstack_service_offering.medium: Reading...[0m[0m
+[0m[1mdata.cloudstack_template.ubuntu: Read complete after 1s [id=5e526193-3f7d-4929-bf6b-bc3360f2a3d8][0m
+[0m[1mdata.cloudstack_service_offering.medium: Read complete after 1s [id=4ef06575-4528-437c-a104-1efafeac3766][0m
+[0m[1mdata.cloudstack_zone.dku: Read complete after 1s [id=7b9de49f-6879-4b4e-8c0c-13f7ff0a86d4][0m
+[0m[1mdata.cloudstack_service_offering.small: Read complete after 1s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [32m+[0m create[0m
+
+Terraform will perform the following actions:
+
+[1m  # cloudstack_ssh_keypair.admin[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_ssh_keypair" "admin" {
+      [32m+[0m[0m fingerprint = (known after apply)
+      [32m+[0m[0m id          = (known after apply)
+      [32m+[0m[0m name        = "zippay-32230136"
+      [32m+[0m[0m private_key = (known after apply)
+      [32m+[0m[0m public_key  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBnzhWikmVikT5wyde0/wJebQI7/WIr3MQtLTqmFKIsO dku-infra-32230136"
+    }
+
+[1m  # module.db.cloudstack_disk.this["db01-32230136-backup"][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_disk" "this" {
+      [32m+[0m[0m attach             = true
+      [32m+[0m[0m device_id          = 2
+      [32m+[0m[0m disk_offering      = "Small"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m name               = "db01-32230136-backup"
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m reattach_on_change = false
+      [32m+[0m[0m shrink_ok          = false
+      [32m+[0m[0m size               = (known after apply)
+      [32m+[0m[0m tags               = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.db.cloudstack_disk.this["db01-32230136-data"][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_disk" "this" {
+      [32m+[0m[0m attach             = true
+      [32m+[0m[0m device_id          = 1
+      [32m+[0m[0m disk_offering      = "Small"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m name               = "db01-32230136-data"
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m reattach_on_change = false
+      [32m+[0m[0m shrink_ok          = false
+      [32m+[0m[0m size               = (known after apply)
+      [32m+[0m[0m tags               = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.db.cloudstack_disk.this["db02-32230136-backup"][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_disk" "this" {
+      [32m+[0m[0m attach             = true
+      [32m+[0m[0m device_id          = 2
+      [32m+[0m[0m disk_offering      = "Small"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m name               = "db02-32230136-backup"
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m reattach_on_change = false
+      [32m+[0m[0m shrink_ok          = false
+      [32m+[0m[0m size               = (known after apply)
+      [32m+[0m[0m tags               = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.db.cloudstack_disk.this["db02-32230136-data"][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_disk" "this" {
+      [32m+[0m[0m attach             = true
+      [32m+[0m[0m device_id          = 1
+      [32m+[0m[0m disk_offering      = "Small"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m name               = "db02-32230136-data"
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m reattach_on_change = false
+      [32m+[0m[0m shrink_ok          = false
+      [32m+[0m[0m size               = (known after apply)
+      [32m+[0m[0m tags               = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.db.cloudstack_instance.this[0][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "db01-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "db01-32230136"
+      [32m+[0m[0m network_id       = (known after apply)
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "aef579fb-925b-4ef3-afa4-1aa72a3903ba"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "c2b75b6f23cdfe9751d0328d104b6b9c21bdb044"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1m  # module.db.cloudstack_instance.this[1][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "db02-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "db02-32230136"
+      [32m+[0m[0m network_id       = (known after apply)
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "aef579fb-925b-4ef3-afa4-1aa72a3903ba"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "c2b75b6f23cdfe9751d0328d104b6b9c21bdb044"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1m  # module.edge.cloudstack_egress_firewall.this[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_egress_firewall" "this" {
+      [32m+[0m[0m id          = (known after apply)
+      [32m+[0m[0m managed     = false
+      [32m+[0m[0m network_id  = (known after apply)
+      [32m+[0m[0m parallelism = 2
+
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = (known after apply)
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "30080",
+              [32m+[0m[0m "443",
+              [32m+[0m[0m "80",
+              [32m+[0m[0m "9100",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "192.168.10.0/24",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "53",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "192.168.10.0/24",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "53",
+            ]
+          [32m+[0m[0m protocol  = "udp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+    }
+
+[1m  # module.edge.cloudstack_firewall.db[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_firewall" "db" {
+      [32m+[0m[0m id            = (known after apply)
+      [32m+[0m[0m ip_address_id = (known after apply)
+      [32m+[0m[0m managed       = false
+      [32m+[0m[0m parallelism   = 2
+
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "<vpn-1>/32",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "2211",
+              [32m+[0m[0m "2212",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "<node-6>/32",
+              [32m+[0m[0m "<node-2>/32",
+              [32m+[0m[0m "<node-1>/32",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "5432",
+              [32m+[0m[0m "5433",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+    }
+
+[1m  # module.edge.cloudstack_firewall.lb[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_firewall" "lb" {
+      [32m+[0m[0m id            = (known after apply)
+      [32m+[0m[0m ip_address_id = (known after apply)
+      [32m+[0m[0m managed       = false
+      [32m+[0m[0m parallelism   = 2
+
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "0.0.0.0/0",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "443",
+              [32m+[0m[0m "80",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "<vpn-1>/32",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "22",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "<vpn-1>/32",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "3000",
+              [32m+[0m[0m "9090",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+    }
+
+[1m  # module.edge.cloudstack_ipaddress.db[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_ipaddress" "db" {
+      [32m+[0m[0m id            = (known after apply)
+      [32m+[0m[0m ip_address    = (known after apply)
+      [32m+[0m[0m is_portable   = false
+      [32m+[0m[0m is_source_nat = (known after apply)
+      [32m+[0m[0m network_id    = (known after apply)
+      [32m+[0m[0m project       = (known after apply)
+      [32m+[0m[0m tags          = (known after apply)
+      [32m+[0m[0m zone          = "DKU"
+    }
+
+[1m  # module.edge.cloudstack_ipaddress.lb[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_ipaddress" "lb" {
+      [32m+[0m[0m id            = (known after apply)
+      [32m+[0m[0m ip_address    = (known after apply)
+      [32m+[0m[0m is_portable   = false
+      [32m+[0m[0m is_source_nat = (known after apply)
+      [32m+[0m[0m network_id    = (known after apply)
+      [32m+[0m[0m project       = (known after apply)
+      [32m+[0m[0m tags          = (known after apply)
+      [32m+[0m[0m zone          = "DKU"
+    }
+
+[1m  # module.edge.cloudstack_port_forward.db[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_port_forward" "db" {
+      [32m+[0m[0m id            = (known after apply)
+      [32m+[0m[0m ip_address_id = (known after apply)
+      [32m+[0m[0m managed       = false
+
+      [32m+[0m[0m forward {
+          [32m+[0m[0m private_port       = 22
+          [32m+[0m[0m protocol           = "tcp"
+          [32m+[0m[0m public_port        = 2211
+          [32m+[0m[0m uuid               = (known after apply)
+          [32m+[0m[0m virtual_machine_id = (known after apply)
+            [90m# (1 unchanged attribute hidden)[0m[0m
+        }
+      [32m+[0m[0m forward {
+          [32m+[0m[0m private_port       = 22
+          [32m+[0m[0m protocol           = "tcp"
+          [32m+[0m[0m public_port        = 2212
+          [32m+[0m[0m uuid               = (known after apply)
+          [32m+[0m[0m virtual_machine_id = (known after apply)
+            [90m# (1 unchanged attribute hidden)[0m[0m
+        }
+      [32m+[0m[0m forward {
+          [32m+[0m[0m private_port       = 5432
+          [32m+[0m[0m protocol           = "tcp"
+          [32m+[0m[0m public_port        = 5432
+          [32m+[0m[0m uuid               = (known after apply)
+          [32m+[0m[0m virtual_machine_id = (known after apply)
+            [90m# (1 unchanged attribute hidden)[0m[0m
+        }
+      [32m+[0m[0m forward {
+          [32m+[0m[0m private_port       = 5432
+          [32m+[0m[0m protocol           = "tcp"
+          [32m+[0m[0m public_port        = 5433
+          [32m+[0m[0m uuid               = (known after apply)
+          [32m+[0m[0m virtual_machine_id = (known after apply)
+            [90m# (1 unchanged attribute hidden)[0m[0m
+        }
+    }
+
+[1m  # module.edge.cloudstack_static_nat.lb[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_static_nat" "lb" {
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m ip_address_id      = (known after apply)
+      [32m+[0m[0m project            = (known after apply)
+      [32m+[0m[0m virtual_machine_id = (known after apply)
+      [32m+[0m[0m vm_guest_ip        = (known after apply)
+    }
+
+[1m  # module.k8s[0].cloudstack_kubernetes_cluster.this[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_kubernetes_cluster" "this" {
+      [32m+[0m[0m control_nodes_size = 1
+      [32m+[0m[0m description        = "zippay app tier (Terraform)"
+      [32m+[0m[0m id                 = (known after apply)
+      [32m+[0m[0m ip_address         = (known after apply)
+      [32m+[0m[0m keypair            = "zippay-32230136"
+      [32m+[0m[0m kubernetes_version = "Kubernetes_1.32.5_with_Calico"
+      [32m+[0m[0m name               = "k8s-32230136"
+      [32m+[0m[0m network_id         = "492737b8-5bc2-4e28-a6a7-8e29fa491587"
+      [32m+[0m[0m noderootdisksize   = 20
+      [32m+[0m[0m service_offering   = "Medium"
+      [32m+[0m[0m size               = 3
+      [32m+[0m[0m state              = (known after apply)
+      [32m+[0m[0m zone               = "DKU"
+    }
+
+[1m  # module.lb.cloudstack_instance.this[0][0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_instance" "this" {
+      [32m+[0m[0m display_name     = "lb-32230136"
+      [32m+[0m[0m expunge          = true
+      [32m+[0m[0m group            = (known after apply)
+      [32m+[0m[0m id               = (known after apply)
+      [32m+[0m[0m ip_address       = (known after apply)
+      [32m+[0m[0m keypair          = "zippay-32230136"
+      [32m+[0m[0m name             = "lb-32230136"
+      [32m+[0m[0m network_id       = (known after apply)
+      [32m+[0m[0m project          = (known after apply)
+      [32m+[0m[0m root_disk_size   = 20
+      [32m+[0m[0m service_offering = "aef579fb-925b-4ef3-afa4-1aa72a3903ba"
+      [32m+[0m[0m start_vm         = true
+      [32m+[0m[0m tags             = (known after apply)
+      [32m+[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8"
+      [32m+[0m[0m uefi             = false
+      [32m+[0m[0m user_data        = "e42d14e1197da0ee511f045fe16f3cbd21962c3b"
+      [32m+[0m[0m zone             = "DKU"
+    }
+
+[1m  # module.network.cloudstack_network.this[0m will be created
+[0m  [32m+[0m[0m resource "cloudstack_network" "this" {
+      [32m+[0m[0m acl_id                = "none"
+      [32m+[0m[0m cidr                  = "192.168.10.0/24"
+      [32m+[0m[0m display_text          = "zippay-net-32230136"
+      [32m+[0m[0m endip                 = (known after apply)
+      [32m+[0m[0m gateway               = (known after apply)
+      [32m+[0m[0m id                    = (known after apply)
+      [32m+[0m[0m name                  = "zippay-net-32230136"
+      [32m+[0m[0m network_domain        = (known after apply)
+      [32m+[0m[0m network_offering      = "DefaultIsolatedNetworkOfferingWithSourceNatService"
+      [32m+[0m[0m project               = (known after apply)
+      [32m+[0m[0m source_nat_ip_address = (known after apply)
+      [32m+[0m[0m source_nat_ip_id      = (known after apply)
+      [32m+[0m[0m startip               = (known after apply)
+      [32m+[0m[0m tags                  = (known after apply)
+      [32m+[0m[0m zone                  = "DKU"
+    }
+
+[1mPlan:[0m [0m17 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  [32m+[0m[0m ansible_inventory = (known after apply)
+  [32m+[0m[0m db_ip             = (known after apply)
+  [32m+[0m[0m db_ports          = [
+      [32m+[0m[0m 5432,
+      [32m+[0m[0m 5433,
+    ]
+  [32m+[0m[0m db_private_ip     = (known after apply)
+  [32m+[0m[0m k8s_cluster       = {
+      [32m+[0m[0m name  = "k8s-32230136"
+      [32m+[0m[0m state = (known after apply)
+    }
+  [32m+[0m[0m lb_ip             = (known after apply)
+  [32m+[0m[0m lb_private_ip     = (known after apply)
+  [32m+[0m[0m web_ips           = []
+[0m[1mcloudstack_ssh_keypair.admin: Creating...[0m[0m
+[0m[1mmodule.network.cloudstack_network.this: Creating...[0m[0m
+[0m[1mcloudstack_ssh_keypair.admin: Creation complete after 0s [id=zippay-32230136][0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Creating...[0m[0m
+[0m[1mmodule.network.cloudstack_network.this: Creation complete after 0s [id=4a6529ba-a429-4217-ba28-e144611e6270][0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Creating...[0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Creating...[0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m30s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [00m40s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still creating... [00m40s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Still creating... [00m40s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m40s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Creation complete after 46s [id=98b3dcc0-4f2f-471e-b2ee-f8223477f6b3][0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Creation complete after 46s [id=960d032b-3fa6-49b7-9cf1-8b68ec32d917][0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [00m50s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still creating... [00m50s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Creation complete after 56s [id=c68fa14d-9d6c-4708-8845-d24594508dde][0m
+[0m[1mmodule.db.cloudstack_disk.this["db02-32230136-data"]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db02-32230136-backup"]: Creating...[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db02-32230136-backup"]: Creation complete after 3s [id=b1da629a-ab76-42d5-a32e-9e1441b77e8b][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Creation complete after 4s [id=eb136998-9c7c-4155-9a69-5145ccd95eb0][0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [01m00s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Creation complete after 7s [id=7c316c8d-adff-40e9-8f7e-de5c1df45493][0m
+[0m[1mmodule.db.cloudstack_disk.this["db02-32230136-data"]: Creation complete after 7s [id=8895cae4-652c-4282-9bb2-e769a80e28f0][0m
+[0m[1mmodule.edge.cloudstack_ipaddress.lb: Creating...[0m[0m
+[0m[1mmodule.edge.cloudstack_ipaddress.db: Creating...[0m[0m
+[0m[1mmodule.edge.cloudstack_egress_firewall.this: Creating...[0m[0m
+[0m[1mmodule.edge.cloudstack_ipaddress.db: Creation complete after 1s [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+[0m[1mmodule.edge.cloudstack_firewall.db: Creating...[0m[0m
+[0m[1mmodule.edge.cloudstack_port_forward.db: Creating...[0m[0m
+[0m[1mmodule.edge.cloudstack_ipaddress.lb: Creation complete after 5s [id=7deba99c-c7dc-4256-950c-7d6fa22b6337][0m
+[0m[1mmodule.edge.cloudstack_static_nat.lb: Creating...[0m[0m
+[0m[1mmodule.edge.cloudstack_firewall.lb: Creating...[0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [01m10s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_egress_firewall.this: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_port_forward.db: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_firewall.db: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_static_nat.lb: Creation complete after 9s [id=7deba99c-c7dc-4256-950c-7d6fa22b6337][0m
+[0m[1mmodule.edge.cloudstack_firewall.lb: Still creating... [00m10s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [01m20s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_egress_firewall.this: Creation complete after 20s [id=4a6529ba-a429-4217-ba28-e144611e6270][0m
+[0m[1mmodule.edge.cloudstack_port_forward.db: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_firewall.db: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_port_forward.db: Creation complete after 20s [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+[0m[1mmodule.edge.cloudstack_firewall.db: Creation complete after 20s [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+[0m[1mmodule.edge.cloudstack_firewall.lb: Still creating... [00m20s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [01m30s elapsed][0m[0m
+[0m[1mmodule.edge.cloudstack_firewall.lb: Creation complete after 23s [id=7deba99c-c7dc-4256-950c-7d6fa22b6337][0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [01m40s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [01m50s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [02m00s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [02m10s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [02m20s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [02m30s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [02m40s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [02m50s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [03m00s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [03m10s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [03m20s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [03m30s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [03m40s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [03m50s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Still creating... [04m00s elapsed][0m[0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Creation complete after 4m1s [id=d6356a57-f18d-4337-89c4-80bf00f6ae61][0m
+[0m[1m[32m
+Apply complete! Resources: 17 added, 0 changed, 0 destroyed.[0m
+[0m[1m[32m
+Outputs:
+
+[0mansible_inventory = <<EOT
+[lb]
+lb-32230136 ansible_host=<pub-1> private_ip=<priv-1>
+
+[web]
+
+[db]
+db01-32230136 ansible_host=<pub-2> ansible_port=2211 private_ip=<priv-2> db_role=primary
+db02-32230136 ansible_host=<pub-2> ansible_port=2212 private_ip=<priv-3> db_role=standby
+
+[all:vars]
+ansible_user=ubuntu
+k8s_node_ips=["<node-2>","<node-1>","<node-6>"]
+
+EOT
+db_ip = "<pub-2>"
+db_ports = [
+  5432,
+  5433,
+]
+db_private_ip = "<priv-2>"
+k8s_cluster = {
+  "name" = "k8s-32230136"
+  "state" = "Running"
+}
+lb_ip = "<pub-1>"
+lb_private_ip = "<priv-1>"
+web_ips = []

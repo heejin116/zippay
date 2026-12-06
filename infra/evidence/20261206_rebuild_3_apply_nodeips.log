@@ -1,0 +1,127 @@
+[0m[1mcloudstack_ssh_keypair.admin: Refreshing state... [id=zippay-32230136][0m
+[0m[1mdata.cloudstack_service_offering.small: Reading...[0m[0m
+[0m[1mdata.cloudstack_zone.dku: Reading...[0m[0m
+[0m[1mdata.cloudstack_service_offering.medium: Reading...[0m[0m
+[0m[1mdata.cloudstack_template.ubuntu: Reading...[0m[0m
+[0m[1mdata.cloudstack_zone.dku: Read complete after 0s [id=7b9de49f-6879-4b4e-8c0c-13f7ff0a86d4][0m
+[0m[1mmodule.network.cloudstack_network.this: Refreshing state... [id=4a6529ba-a429-4217-ba28-e144611e6270][0m
+[0m[1mdata.cloudstack_service_offering.small: Read complete after 0s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba][0m
+[0m[1mdata.cloudstack_service_offering.medium: Read complete after 0s [id=4ef06575-4528-437c-a104-1efafeac3766][0m
+[0m[1mmodule.k8s[0].cloudstack_kubernetes_cluster.this: Refreshing state... [id=d6356a57-f18d-4337-89c4-80bf00f6ae61][0m
+[0m[1mdata.cloudstack_template.ubuntu: Read complete after 0s [id=5e526193-3f7d-4929-bf6b-bc3360f2a3d8][0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Refreshing state... [id=960d032b-3fa6-49b7-9cf1-8b68ec32d917][0m
+[0m[1mmodule.db.cloudstack_instance.this[1]: Refreshing state... [id=98b3dcc0-4f2f-471e-b2ee-f8223477f6b3][0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Refreshing state... [id=c68fa14d-9d6c-4708-8845-d24594508dde][0m
+[0m[1mmodule.db.cloudstack_disk.this["db02-32230136-backup"]: Refreshing state... [id=b1da629a-ab76-42d5-a32e-9e1441b77e8b][0m
+[0m[1mmodule.db.cloudstack_disk.this["db02-32230136-data"]: Refreshing state... [id=8895cae4-652c-4282-9bb2-e769a80e28f0][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Refreshing state... [id=7c316c8d-adff-40e9-8f7e-de5c1df45493][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Refreshing state... [id=eb136998-9c7c-4155-9a69-5145ccd95eb0][0m
+[0m[1mmodule.edge.cloudstack_ipaddress.lb: Refreshing state... [id=7deba99c-c7dc-4256-950c-7d6fa22b6337][0m
+[0m[1mmodule.edge.cloudstack_ipaddress.db: Refreshing state... [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+[0m[1mmodule.edge.cloudstack_egress_firewall.this: Refreshing state... [id=4a6529ba-a429-4217-ba28-e144611e6270][0m
+[0m[1mmodule.edge.cloudstack_static_nat.lb: Refreshing state... [id=7deba99c-c7dc-4256-950c-7d6fa22b6337][0m
+[0m[1mmodule.edge.cloudstack_firewall.db: Refreshing state... [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+[0m[1mmodule.edge.cloudstack_firewall.lb: Refreshing state... [id=7deba99c-c7dc-4256-950c-7d6fa22b6337][0m
+[0m[1mmodule.edge.cloudstack_port_forward.db: Refreshing state... [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [33m~[0m update in-place[0m
+
+Terraform will perform the following actions:
+
+[1m  # module.edge.cloudstack_firewall.db[0m will be updated in-place
+[0m  [33m~[0m[0m resource "cloudstack_firewall" "db" {
+        id            = "c721cdf2-64ad-4b54-b21e-41e92f65254c"
+        [90m# (3 unchanged attributes hidden)[0m[0m
+
+      [31m-[0m[0m rule {
+          [31m-[0m[0m cidr_list = [
+              [31m-[0m[0m "<node-6>/32",
+              [31m-[0m[0m "<node-2>/32",
+              [31m-[0m[0m "<node-1>/32",
+            ] [90m-> null[0m[0m
+          [31m-[0m[0m icmp_code = 0 [90m-> null[0m[0m
+          [31m-[0m[0m icmp_type = 0 [90m-> null[0m[0m
+          [31m-[0m[0m ports     = [
+              [31m-[0m[0m "5432",
+              [31m-[0m[0m "5433",
+            ] [90m-> null[0m[0m
+          [31m-[0m[0m protocol  = "tcp" [90m-> null[0m[0m
+          [31m-[0m[0m uuids     = {
+              [31m-[0m[0m "5432" = "74713c8e-a6c7-48d2-a0da-b0646df163c0"
+              [31m-[0m[0m "5433" = "3473fc34-dcc7-45b8-99a1-9ebe329c78b4"
+            } [90m-> null[0m[0m
+        }
+      [32m+[0m[0m rule {
+          [32m+[0m[0m cidr_list = [
+              [32m+[0m[0m "<node-9>/32",
+              [32m+[0m[0m "<node-10>/32",
+              [32m+[0m[0m "<node-11>/32",
+            ]
+          [32m+[0m[0m icmp_code = (known after apply)
+          [32m+[0m[0m icmp_type = (known after apply)
+          [32m+[0m[0m ports     = [
+              [32m+[0m[0m "5432",
+              [32m+[0m[0m "5433",
+            ]
+          [32m+[0m[0m protocol  = "tcp"
+          [32m+[0m[0m uuids     = (known after apply)
+        }
+
+        [90m# (1 unchanged block hidden)[0m[0m
+    }
+
+[1mPlan:[0m [0m0 to add, 1 to change, 0 to destroy.
+
+Changes to Outputs:
+  [33m~[0m[0m ansible_inventory = <<-EOT
+        [lb]
+        lb-32230136 ansible_host=<pub-1> private_ip=<priv-1>
+        
+        [web]
+        
+        [db]
+        db01-32230136 ansible_host=<pub-2> ansible_port=2211 private_ip=<priv-2> db_role=primary
+        db02-32230136 ansible_host=<pub-2> ansible_port=2212 private_ip=<priv-3> db_role=standby
+        
+        [all:vars]
+        ansible_user=ubuntu
+      [31m-[0m[0m k8s_node_ips=["<node-2>","<node-1>","<node-6>"]
+      [32m+[0m[0m k8s_node_ips=["<node-9>","<node-10>","<node-11>"]
+    EOT
+[0m[1mmodule.edge.cloudstack_firewall.db: Modifying... [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m[0m
+[0m[1mmodule.edge.cloudstack_firewall.db: Modifications complete after 8s [id=c721cdf2-64ad-4b54-b21e-41e92f65254c][0m
+[0m[1m[32m
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.[0m
+[0m[1m[32m
+Outputs:
+
+[0mansible_inventory = <<EOT
+[lb]
+lb-32230136 ansible_host=<pub-1> private_ip=<priv-1>
+
+[web]
+
+[db]
+db01-32230136 ansible_host=<pub-2> ansible_port=2211 private_ip=<priv-2> db_role=primary
+db02-32230136 ansible_host=<pub-2> ansible_port=2212 private_ip=<priv-3> db_role=standby
+
+[all:vars]
+ansible_user=ubuntu
+k8s_node_ips=["<node-9>","<node-10>","<node-11>"]
+
+EOT
+db_ip = "<pub-2>"
+db_ports = [
+  5432,
+  5433,
+]
+db_private_ip = "<priv-2>"
+k8s_cluster = {
+  "name" = "k8s-32230136"
+  "state" = "Running"
+}
+lb_ip = "<pub-1>"
+lb_private_ip = "<priv-1>"
+web_ips = []

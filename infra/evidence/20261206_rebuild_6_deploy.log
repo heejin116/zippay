@@ -1,0 +1,18 @@
+Release "zippay" does not exist. Installing it now.
+NAME: zippay
+LAST DEPLOYED: Sun Dec  6 15:15:07 2026
+NAMESPACE: zippay
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+zippay b82a810d1c59a5c5a83dfe0d29bff94da1270c6f 배포됨.
+  kubectl get pods -l app.kubernetes.io/part-of=zippay -o wide
+  curl -s http://<worker IP>:30080/api/... (VPN)  — lb 연결은 ④단계
+배포 완료: 43초 (모든 파드 Ready까지) · DB_URL=jdbc:postgresql://<pub-2>:5432,<pub-2>:5433/zippay?targetServerType=primary&connectTimeout=3&hostRecheckSeconds=2
+NAME                              READY   STATUS    RESTARTS   AGE   IP                NODE                            NOMINATED NODE   READINESS GATES
+zippay-backend-796b9b58d6-26fn9   1/1     Running   0          41s   <pod-1>   k8s-32230136-node-1a249e8f0ba   <none>           <none>
+zippay-backend-796b9b58d6-xbswn   1/1     Running   0          26s   <pod-2>      k8s-32230136-node-1a249e9cd9e   <none>           <none>
+zippay-frontend-95b9f488b-5w6xz   1/1     Running   0          41s   <pod-3>     k8s-32230136-node-1a249e95d92   <none>           <none>
+zippay-frontend-95b9f488b-7cs8z   1/1     Running   0          41s   <pod-4>      k8s-32230136-node-1a249e9cd9e   <none>           <none>

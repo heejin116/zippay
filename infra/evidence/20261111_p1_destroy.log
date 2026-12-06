@@ -1,0 +1,186 @@
+[0m[1mdata.cloudstack_zone.dku: Reading...[0m[0m
+[0m[1mdata.cloudstack_template.ubuntu: Reading...[0m[0m
+[0m[1mdata.cloudstack_service_offering.medium: Reading...[0m[0m
+[0m[1mcloudstack_ssh_keypair.admin: Refreshing state... [id=zippay-32230136][0m
+[0m[1mdata.cloudstack_service_offering.small: Reading...[0m[0m
+[0m[1mdata.cloudstack_zone.dku: Read complete after 0s [id=7b9de49f-6879-4b4e-8c0c-13f7ff0a86d4][0m
+[0m[1mdata.cloudstack_service_offering.medium: Read complete after 0s [id=4ef06575-4528-437c-a104-1efafeac3766][0m
+[0m[1mdata.cloudstack_service_offering.small: Read complete after 0s [id=aef579fb-925b-4ef3-afa4-1aa72a3903ba][0m
+[0m[1mdata.cloudstack_template.ubuntu: Read complete after 0s [id=5e526193-3f7d-4929-bf6b-bc3360f2a3d8][0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Refreshing state... [id=ab4a1ad1-8851-4cc7-a803-fd25769edcd1][0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Refreshing state... [id=fd2d7871-434d-4eac-8413-4c02bff8702a][0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Refreshing state... [id=0a7da3cb-9a49-4e55-a596-9f28002eda2f][0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Refreshing state... [id=f9b8310a-e80c-4975-af4a-daddf5b0d3b1][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Refreshing state... [id=ce00929c-e0aa-4c81-b121-d444204dd6f7][0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Refreshing state... [id=22dba983-0ad0-43d4-8f57-9863f723ba09][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [31m-[0m destroy[0m
+
+Terraform will perform the following actions:
+
+[1m  # cloudstack_ssh_keypair.admin[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_ssh_keypair" "admin" {
+      [31m-[0m[0m fingerprint = "b3:1e:12:d2:c8:de:80:8c:32:01:0f:26:99:ed:a5:52" [90m-> null[0m[0m
+      [31m-[0m[0m id          = "zippay-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m name        = "zippay-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m public_key  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBnzhWikmVikT5wyde0/wJebQI7/WIr3MQtLTqmFKIsO dku-infra-32230136" [90m-> null[0m[0m
+    }
+
+[1m  # module.db.cloudstack_disk.this["db01-32230136-backup"][0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_disk" "this" {
+      [31m-[0m[0m attach             = true [90m-> null[0m[0m
+      [31m-[0m[0m device_id          = 2 [90m-> null[0m[0m
+      [31m-[0m[0m disk_offering      = "Small" [90m-> null[0m[0m
+      [31m-[0m[0m id                 = "ce00929c-e0aa-4c81-b121-d444204dd6f7" [90m-> null[0m[0m
+      [31m-[0m[0m name               = "db01-32230136-backup" [90m-> null[0m[0m
+      [31m-[0m[0m reattach_on_change = false [90m-> null[0m[0m
+      [31m-[0m[0m shrink_ok          = false [90m-> null[0m[0m
+      [31m-[0m[0m size               = 5 [90m-> null[0m[0m
+      [31m-[0m[0m tags               = {} [90m-> null[0m[0m
+      [31m-[0m[0m virtual_machine_id = "fd2d7871-434d-4eac-8413-4c02bff8702a" [90m-> null[0m[0m
+      [31m-[0m[0m zone               = "DKU" [90m-> null[0m[0m
+        [90m# (1 unchanged attribute hidden)[0m[0m
+    }
+
+[1m  # module.db.cloudstack_disk.this["db01-32230136-data"][0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_disk" "this" {
+      [31m-[0m[0m attach             = true [90m-> null[0m[0m
+      [31m-[0m[0m device_id          = 1 [90m-> null[0m[0m
+      [31m-[0m[0m disk_offering      = "Small" [90m-> null[0m[0m
+      [31m-[0m[0m id                 = "22dba983-0ad0-43d4-8f57-9863f723ba09" [90m-> null[0m[0m
+      [31m-[0m[0m name               = "db01-32230136-data" [90m-> null[0m[0m
+      [31m-[0m[0m reattach_on_change = false [90m-> null[0m[0m
+      [31m-[0m[0m shrink_ok          = false [90m-> null[0m[0m
+      [31m-[0m[0m size               = 5 [90m-> null[0m[0m
+      [31m-[0m[0m tags               = {} [90m-> null[0m[0m
+      [31m-[0m[0m virtual_machine_id = "fd2d7871-434d-4eac-8413-4c02bff8702a" [90m-> null[0m[0m
+      [31m-[0m[0m zone               = "DKU" [90m-> null[0m[0m
+        [90m# (1 unchanged attribute hidden)[0m[0m
+    }
+
+[1m  # module.db.cloudstack_instance.this[0][0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_instance" "this" {
+      [31m-[0m[0m display_name     = "db01-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m expunge          = true [90m-> null[0m[0m
+      [31m-[0m[0m id               = "fd2d7871-434d-4eac-8413-4c02bff8702a" [90m-> null[0m[0m
+      [31m-[0m[0m ip_address       = "<node-12>" [90m-> null[0m[0m
+      [31m-[0m[0m keypair          = "zippay-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m name             = "db01-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587" [90m-> null[0m[0m
+      [31m-[0m[0m root_disk_size   = 20 [90m-> null[0m[0m
+      [31m-[0m[0m service_offering = "4ef06575-4528-437c-a104-1efafeac3766" [90m-> null[0m[0m
+      [31m-[0m[0m start_vm         = true [90m-> null[0m[0m
+      [31m-[0m[0m tags             = {} [90m-> null[0m[0m
+      [31m-[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8" [90m-> null[0m[0m
+      [31m-[0m[0m uefi             = false [90m-> null[0m[0m
+      [31m-[0m[0m user_data        = "c2b75b6f23cdfe9751d0328d104b6b9c21bdb044" [90m-> null[0m[0m
+      [31m-[0m[0m zone             = "DKU" [90m-> null[0m[0m
+        [90m# (2 unchanged attributes hidden)[0m[0m
+    }
+
+[1m  # module.lb.cloudstack_instance.this[0][0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_instance" "this" {
+      [31m-[0m[0m display_name     = "lb-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m expunge          = true [90m-> null[0m[0m
+      [31m-[0m[0m id               = "f9b8310a-e80c-4975-af4a-daddf5b0d3b1" [90m-> null[0m[0m
+      [31m-[0m[0m ip_address       = "<node-13>" [90m-> null[0m[0m
+      [31m-[0m[0m keypair          = "zippay-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m name             = "lb-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587" [90m-> null[0m[0m
+      [31m-[0m[0m root_disk_size   = 20 [90m-> null[0m[0m
+      [31m-[0m[0m service_offering = "aef579fb-925b-4ef3-afa4-1aa72a3903ba" [90m-> null[0m[0m
+      [31m-[0m[0m start_vm         = true [90m-> null[0m[0m
+      [31m-[0m[0m tags             = {} [90m-> null[0m[0m
+      [31m-[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8" [90m-> null[0m[0m
+      [31m-[0m[0m uefi             = false [90m-> null[0m[0m
+      [31m-[0m[0m user_data        = "e42d14e1197da0ee511f045fe16f3cbd21962c3b" [90m-> null[0m[0m
+      [31m-[0m[0m zone             = "DKU" [90m-> null[0m[0m
+        [90m# (2 unchanged attributes hidden)[0m[0m
+    }
+
+[1m  # module.web.cloudstack_instance.this[0][0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_instance" "this" {
+      [31m-[0m[0m display_name     = "web01-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m expunge          = true [90m-> null[0m[0m
+      [31m-[0m[0m id               = "ab4a1ad1-8851-4cc7-a803-fd25769edcd1" [90m-> null[0m[0m
+      [31m-[0m[0m ip_address       = "<node-7>" [90m-> null[0m[0m
+      [31m-[0m[0m keypair          = "zippay-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m name             = "web01-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587" [90m-> null[0m[0m
+      [31m-[0m[0m root_disk_size   = 20 [90m-> null[0m[0m
+      [31m-[0m[0m service_offering = "4ef06575-4528-437c-a104-1efafeac3766" [90m-> null[0m[0m
+      [31m-[0m[0m start_vm         = true [90m-> null[0m[0m
+      [31m-[0m[0m tags             = {} [90m-> null[0m[0m
+      [31m-[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8" [90m-> null[0m[0m
+      [31m-[0m[0m uefi             = false [90m-> null[0m[0m
+      [31m-[0m[0m user_data        = "741c8af41cdab42bf825127f98d1e3cd3f71b0d2" [90m-> null[0m[0m
+      [31m-[0m[0m zone             = "DKU" [90m-> null[0m[0m
+        [90m# (2 unchanged attributes hidden)[0m[0m
+    }
+
+[1m  # module.web.cloudstack_instance.this[1][0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "cloudstack_instance" "this" {
+      [31m-[0m[0m display_name     = "web02-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m expunge          = true [90m-> null[0m[0m
+      [31m-[0m[0m id               = "0a7da3cb-9a49-4e55-a596-9f28002eda2f" [90m-> null[0m[0m
+      [31m-[0m[0m ip_address       = "<node-8>" [90m-> null[0m[0m
+      [31m-[0m[0m keypair          = "zippay-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m name             = "web02-32230136" [90m-> null[0m[0m
+      [31m-[0m[0m network_id       = "492737b8-5bc2-4e28-a6a7-8e29fa491587" [90m-> null[0m[0m
+      [31m-[0m[0m root_disk_size   = 20 [90m-> null[0m[0m
+      [31m-[0m[0m service_offering = "4ef06575-4528-437c-a104-1efafeac3766" [90m-> null[0m[0m
+      [31m-[0m[0m start_vm         = true [90m-> null[0m[0m
+      [31m-[0m[0m tags             = {} [90m-> null[0m[0m
+      [31m-[0m[0m template         = "5e526193-3f7d-4929-bf6b-bc3360f2a3d8" [90m-> null[0m[0m
+      [31m-[0m[0m uefi             = false [90m-> null[0m[0m
+      [31m-[0m[0m user_data        = "741c8af41cdab42bf825127f98d1e3cd3f71b0d2" [90m-> null[0m[0m
+      [31m-[0m[0m zone             = "DKU" [90m-> null[0m[0m
+        [90m# (2 unchanged attributes hidden)[0m[0m
+    }
+
+[1mPlan:[0m [0m0 to add, 0 to change, 7 to destroy.
+
+Changes to Outputs:
+  [31m-[0m[0m ansible_inventory = <<-EOT
+        [lb]
+        lb-32230136 ansible_host=<node-13>
+        
+        [web]
+        web01-32230136 ansible_host=<node-7>
+        web02-32230136 ansible_host=<node-8>
+        
+        [db]
+        db01-32230136 ansible_host=<node-12>
+        
+        [all:vars]
+        ansible_user=ubuntu
+    EOT [90m-> null[0m[0m
+  [31m-[0m[0m db_ip             = "<node-12>" [90m-> null[0m[0m
+  [31m-[0m[0m lb_ip             = "<node-13>" [90m-> null[0m[0m
+  [31m-[0m[0m web_ips           = [
+      [31m-[0m[0m "<node-7>",
+      [31m-[0m[0m "<node-8>",
+    ] [90m-> null[0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Destroying... [id=ce00929c-e0aa-4c81-b121-d444204dd6f7][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Destroying... [id=ab4a1ad1-8851-4cc7-a803-fd25769edcd1][0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Destroying... [id=22dba983-0ad0-43d4-8f57-9863f723ba09][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Destroying... [id=f9b8310a-e80c-4975-af4a-daddf5b0d3b1][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Destroying... [id=0a7da3cb-9a49-4e55-a596-9f28002eda2f][0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-backup"]: Destruction complete after 2s[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Still destroying... [id=0a7da3cb-9a49-4e55-a596-9f28002eda2f, 00m10s elapsed][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Still destroying... [id=f9b8310a-e80c-4975-af4a-daddf5b0d3b1, 00m10s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Still destroying... [id=ab4a1ad1-8851-4cc7-a803-fd25769edcd1, 00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Still destroying... [id=22dba983-0ad0-43d4-8f57-9863f723ba09, 00m10s elapsed][0m[0m
+[0m[1mmodule.web.cloudstack_instance.this[0]: Destruction complete after 10s[0m
+[0m[1mmodule.db.cloudstack_disk.this["db01-32230136-data"]: Destruction complete after 11s[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Destroying... [id=fd2d7871-434d-4eac-8413-4c02bff8702a][0m[0m
+[0m[1mmodule.lb.cloudstack_instance.this[0]: Destruction complete after 15s[0m
+[0m[1mmodule.web.cloudstack_instance.this[1]: Destruction complete after 15s[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Still destroying... [id=fd2d7871-434d-4eac-8413-4c02bff8702a, 00m10s elapsed][0m[0m
+[0m[1mmodule.db.cloudstack_instance.this[0]: Destruction complete after 10s[0m
+[0m[1mcloudstack_ssh_keypair.admin: Destroying... [id=zippay-32230136][0m[0m
+[0m[1mcloudstack_ssh_keypair.admin: Destruction complete after 0s[0m
+[0m[1m[32m
+Destroy complete! Resources: 7 destroyed.[0m
