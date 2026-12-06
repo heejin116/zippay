@@ -17,7 +17,7 @@
 - Frontend: Vite + React + TypeScript
 - Test: JUnit + Testcontainers(실제 Postgres)
 - CI: GitHub Actions (amd64 이미지 빌드, 커밋 SHA 태그)
-- 인프라: Terraform + Ansible → Solid Cloud(Apache CloudStack 기반 프라이빗 클라우드) · 격리 네트워크 · nginx LB(TLS) · 웹 서버 이중화 · Prometheus·Grafana — [infra/README.md](infra/README.md)
+- 인프라: Terraform + Ansible + Kubernetes(Helm) → Solid Cloud(Apache CloudStack 기반 프라이빗 클라우드) · 격리 네트워크 · nginx LB(TLS) · DB primary+standby · Prometheus·Alertmanager·Grafana — [infra/README.md](infra/README.md)
 
 ## 로컬 실행
 ```bash
@@ -58,9 +58,10 @@ cd frontend && npm install && npm run dev
 - FDS: 룰 기반 → ML. 동기(결제 경로 내 빠른 룰) vs 비동기(사후 분석) 트레이드오프 설계
 - 다통화 환전·외화송금 (KRW·USD·JPY)
 
-## 인프라
-Solid Cloud(Apache CloudStack 기반 프라이빗 클라우드)에 Terraform·Ansible로 배포한다 — 격리 네트워크(lb·DB) + 웹 서버 이중화, nginx LB(TLS), DB 데이터·백업 디스크 분리, Prometheus·Grafana 관측, 장애 전환·백업 복구·부하 테스트 측정.
-구성도, 접근 제어, 측정 결과, 실행 방법은 **[infra/README.md](infra/README.md)** 참고.
+## 인프라 (「인프라 설계 및 구축」 최종 과제)
+Solid Cloud(Apache CloudStack 기반 프라이빗 클라우드)에 Terraform으로 자원을 만들고 Ansible·Helm으로 구성한다 — 격리 네트워크(lb·DB) + Kubernetes 앱 계층(worker 3대, HPA), nginx LB(TLS·정적 캐시), DB primary+standby(스트리밍 복제·백업), Prometheus·Alertmanager(Slack) 관측, 장애·보안 사고 시나리오 대응.
+- 공개 저장소: https://github.com/heejin116/zippay
+- 구성도·주요 수치·실행 방법: **[infra/README.md](infra/README.md)** · 리포트: [infra/docs/REPORT.md](infra/docs/REPORT.md)
 
 ## API (구현된 것)
 | 메서드 | 경로 | 설명 |
