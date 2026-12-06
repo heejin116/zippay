@@ -1,0 +1,24 @@
+terraform scan results:
+
+Passed checks: 2, Failed checks: 5, Skipped checks: 0
+
+Check: CKV_ZIPPAY_1: "ZIPPAY: 인터넷(0.0.0.0/0)에는 80·443만 연다 (관리·DB·관측 포트 노출 금지)"
+	FAILED for resource: cloudstack_firewall.bad_public_ssh
+	Details: 0.0.0.0/0에 열린 포트: ['22']
+	File: /main.tf:2-9
+Check: CKV_ZIPPAY_2: "ZIPPAY: DB 포트(5432·5433)는 앱 계층 단일 IP(/32)만 허용"
+	FAILED for resource: cloudstack_firewall.bad_db_range
+	Details: DB 포트 출발지가 대역: 10.0.12.0/24
+	File: /main.tf:11-18
+Check: CKV_ZIPPAY_3: "ZIPPAY: 아웃바운드(Egress)는 프로토콜·포트를 명시 (전체 허용 금지)"
+	FAILED for resource: cloudstack_egress_firewall.bad_all
+	Details: 전체 허용 규칙: protocol=all ports=[]
+	File: /main.tf:20-26
+Check: CKV_ZIPPAY_4: "ZIPPAY: VM은 SSH 키페어로만 접속 (비밀번호 로그인 금지)"
+	FAILED for resource: cloudstack_instance.bad_no_key
+	File: /main.tf:28-33
+Check: CKV_ZIPPAY_5: "ZIPPAY: CKS 클러스터는 네트워크를 명시 (빈 값이면 격리망이 생겨 MTU 불일치로 Starting에서 멈춤)"
+	FAILED for resource: cloudstack_kubernetes_cluster.bad_no_net
+	File: /main.tf:35-40
+
+   위반 예제 실패 5건 / 기대 5건 → 정책 동작 ✓

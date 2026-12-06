@@ -1,0 +1,32 @@
+time="2026-12-01T19:05:38+09:00" level=info msg="정적 파일 2개: /assets/index-V5w1Jfgg.js, /assets/index-CZZBOIiJ.css" source=console
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 1201    19.989197/s
+    checks_succeeded...: 100.00% 1201 out of 1201
+    checks_failed......: 0.00%   0 out of 1201
+
+    ✓ status 200
+
+    CUSTOM
+    cache_status...................: 1201   19.989197/s
+
+    HTTP
+    http_req_duration..............: avg=115.64ms med=72.9ms p(95)=376.22ms p(99)=817.06ms max=1.59s
+      { expected_response:true }...: avg=115.64ms med=72.9ms p(95)=376.22ms p(99)=817.06ms max=1.59s
+    http_req_failed................: 0.00%  0 out of 1202
+    http_reqs......................: 1202   20.005841/s
+
+    EXECUTION
+    iteration_duration.............: avg=124.29ms med=78.4ms p(95)=401.62ms p(99)=1.02s    max=2.4s 
+    iterations.....................: 1201   19.989197/s
+    vus............................: 1      min=0         max=11
+    vus_max........................: 50     min=50        max=50
+
+    NETWORK
+    data_received..................: 235 MB 3.9 MB/s
+    data_sent......................: 215 kB 3.6 kB/s
+
+
+

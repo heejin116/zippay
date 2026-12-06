@@ -1,0 +1,39 @@
+기록 17:21:43 ~ 17:27:30 (347s)
+요청 509건 · 실패 20건 (3.93%)
+최장 응답 3.01s (17:25:35)
+연속 실패 구간:
+  17:25:23 ~ 17:26:20 (58.1s, 20건, {'000': 20})
+
+타임라인:
+  17:21:43 +    0.3s  노드    89c88=Ready dd78c=Ready e4270=Ready eb321=Ready
+  17:21:43 +    0.3s  파드    backend Ready 2 · 89c88:Ready e4270:Ready
+  17:22:49 +   66.5s  사람    시작
+  17:23:08 +   85.3s  사람    89c88 정지
+  17:23:18 +   94.6s  알림    InstanceDown k8s-w3 → PENDING
+  17:23:48 +  124.9s  노드    89c88=NotReady dd78c=Ready e4270=Ready eb321=Ready
+  17:23:48 +  124.9s  파드    backend Ready 1 · 89c88:Running e4270:Ready
+  17:24:17 +  154.5s  알림    InstanceDown k8s-w3 → FIRING
+  17:24:23 +  160.0s  파드    backend Ready 1 · 89c88:Terminating e4270:Ready eb321:Pending
+  17:24:26 +  163.2s  파드    backend Ready 1 · 89c88:Terminating e4270:Ready eb321:Running
+  17:24:45 +  182.3s  파드    backend Ready 2 · 89c88:Terminating e4270:Ready eb321:Ready
+  17:24:46 +  183.6s  사람    Slack 알림 도착:Slack 알림 도착:[장애]InstanE
+  17:25:21 +  218.3s  사람    db02 크래시
+  17:25:23 +  219.9s  요청    실패 시작 (000)
+  17:25:31 +  228.0s  알림    ZippaySLOBurnFast https://127.0.0.1/api/auth/login → FIRING
+  17:25:33 +  230.1s  알림    ZippayApiDown https://127.0.0.1/api/auth/login → PENDING
+  17:25:33 +  230.1s  알림    PostgresDown db02 → PENDING
+  17:25:48 +  244.8s  알림    ZippayApiDegraded https://127.0.0.1/api/auth/login → PENDING
+  17:26:02 +  259.4s  알림    ZippayApiDown https://127.0.0.1/api/auth/login → FIRING
+  17:26:02 +  259.4s  알림    ZippayApiDegraded https://127.0.0.1/api/auth/login → FIRING
+  17:26:02 +  259.4s  알림    PostgresDown db02 → FIRING
+  17:26:10 +  267.2s  사람    Slack 알림 도착, 대응 시작
+  17:26:15 +  272.3s  절차    시작 — primary db02-32230136 · standby db01-32230136
+  17:26:17 +  274.3s  절차    1/4 db02-32230136: PostgreSQL 응답 없음 확인, 자동 시작 끔(격리)
+  17:26:18 +  275.3s  절차    2/4 db01-32230136: standby 확인 (true · 마지막 반영 - · 받은/반영 0/170001C0/0/170001C0)
+  17:26:20 +  276.8s  절차    3/4 db01-32230136: 승격 완료 (쓰기 가능)
+  17:26:22 +  279.3s  요청    다시 성공
+  17:26:23 +  279.8s  절차    4/4 앱 확인: 로그인 경로 401 (DB까지 정상)
+  17:26:33 +  289.8s  알림    ZippayApiDown https://127.0.0.1/api/auth/login → 해제
+  17:26:51 +  308.0s  사람    89c88재시작
+  17:27:18 +  334.9s  알림    ZippayApiDegraded https://127.0.0.1/api/auth/login → 해제
+  17:27:23 +  340.4s  노드    89c88=Ready dd78c=Ready e4270=Ready eb321=Ready

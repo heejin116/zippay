@@ -1,0 +1,50 @@
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.4.11 
+
+terraform scan results:
+
+Passed checks: 9, Failed checks: 0, Skipped checks: 0
+
+Check: CKV_ZIPPAY_1: "ZIPPAY: 인터넷(0.0.0.0/0)에는 80·443만 연다 (관리·DB·관측 포트 노출 금지)"
+	PASSED for resource: module.edge.cloudstack_firewall.lb
+	File: /modules/edge/main.tf:18-39
+	Calling File: /main.tf:85-102
+Check: CKV_ZIPPAY_2: "ZIPPAY: DB 포트(5432·5433)는 앱 계층 단일 IP(/32)만 허용"
+	PASSED for resource: module.edge.cloudstack_firewall.lb
+	File: /modules/edge/main.tf:18-39
+	Calling File: /main.tf:85-102
+Check: CKV_ZIPPAY_1: "ZIPPAY: 인터넷(0.0.0.0/0)에는 80·443만 연다 (관리·DB·관측 포트 노출 금지)"
+	PASSED for resource: module.edge.cloudstack_firewall.db
+	File: /modules/edge/main.tf:80-94
+	Calling File: /main.tf:85-102
+Check: CKV_ZIPPAY_2: "ZIPPAY: DB 포트(5432·5433)는 앱 계층 단일 IP(/32)만 허용"
+	PASSED for resource: module.edge.cloudstack_firewall.db
+	File: /modules/edge/main.tf:80-94
+	Calling File: /main.tf:85-102
+Check: CKV_ZIPPAY_3: "ZIPPAY: 아웃바운드(Egress)는 프로토콜·포트를 명시 (전체 허용 금지)"
+	PASSED for resource: module.edge.cloudstack_egress_firewall.this
+	File: /modules/edge/main.tf:102-116
+	Calling File: /main.tf:85-102
+Check: CKV_ZIPPAY_5: "ZIPPAY: CKS 클러스터는 네트워크를 명시 (빈 값이면 격리망이 생겨 MTU 불일치로 Starting에서 멈춤)"
+	PASSED for resource: module.k8s[0].cloudstack_kubernetes_cluster.this
+	File: /modules/k8s-cluster/main.tf:6-17
+	Calling File: /main.tf:70-83
+Check: CKV_ZIPPAY_4: "ZIPPAY: VM은 SSH 키페어로만 접속 (비밀번호 로그인 금지)"
+	PASSED for resource: module.db.cloudstack_instance.this
+	File: /modules/vm/main.tf:1-18
+	Calling File: /main.tf:51-66
+Check: CKV_ZIPPAY_4: "ZIPPAY: VM은 SSH 키페어로만 접속 (비밀번호 로그인 금지)"
+	PASSED for resource: module.lb.cloudstack_instance.this[0]
+	File: /modules/vm/main.tf:1-18
+	Calling File: /main.tf:33-40
+Check: CKV_ZIPPAY_4: "ZIPPAY: VM은 SSH 키페어로만 접속 (비밀번호 로그인 금지)"
+	PASSED for resource: module.web.cloudstack_instance.this
+	File: /modules/vm/main.tf:1-18
+	Calling File: /main.tf:42-49
+

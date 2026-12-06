@@ -1,0 +1,60 @@
+time="2026-12-01T18:52:31+09:00" level=info msg="정적 파일 2개: /assets/index-V5w1Jfgg.js, /assets/index-CZZBOIiJ.css" source=console
+time="2026-12-01T18:52:36+09:00" level=warning msg="Insufficient VUs, reached 200 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=static
+time="2026-12-01T18:53:32+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:32+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:33+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:33+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:33+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:33+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:33+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:34+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:35+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:36+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:41+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:43+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:44+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:45+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:45+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:45+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:45+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:45+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:48+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:49+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:50+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:51+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:52+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:54+09:00" level=warning msg="Request Failed" error="request timeout"
+time="2026-12-01T18:53:54+09:00" level=warning msg="Request Failed" error="request timeout"
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 3340   37.089118/s
+    checks_succeeded...: 99.25% 3315 out of 3340
+    checks_failed......: 0.74%  25 out of 3340
+
+    ✗ status 200
+      ↳  99% — ✓ 3315 / ✗ 25
+
+    CUSTOM
+    cache_status...................: 3340   37.089118/s
+
+    HTTP
+    http_req_duration..............: avg=3.69s med=1.05s p(95)=15.66s p(99)=53.84s max=1m0s  
+      { expected_response:true }...: avg=3.27s med=1.04s p(95)=14.31s p(99)=37.99s max=59.42s
+    http_req_failed................: 0.74%  25 out of 3341
+    http_reqs......................: 3341   37.100223/s
+
+    EXECUTION
+    dropped_iterations.............: 2660   29.53804/s
+    iteration_duration.............: avg=3.74s med=1.07s p(95)=15.85s p(99)=53.89s max=1m0s  
+    iterations.....................: 3340   37.089118/s
+    vus............................: 1      min=1          max=200
+    vus_max........................: 200    min=63         max=200
+
+    NETWORK
+    data_received..................: 671 MB 7.5 MB/s
+    data_sent......................: 692 kB 7.7 kB/s
+
+
+

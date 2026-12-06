@@ -1,0 +1,4 @@
+zippay-backend-b4dbc8f4c-6567q <node-6>
+zippay-backend-b4dbc8f4c-g94jn <node-6>
+zippay-backend-b4dbc8f4c-hxv5p <node-2>
+zippay-backend-b4dbc8f4c-r5ckw <node-1>

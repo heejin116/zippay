@@ -1,5 +1,24 @@
 # ZipPay
 
+> **「인프라 설계 및 구축」 최종 과제 (32230136 강희진) — 채점용 안내**
+> - 리포트: [infra/docs/REPORT.pdf](infra/docs/REPORT.pdf) · [infra/docs/REPORT.md](infra/docs/REPORT.md)
+> - 인프라 README(구성도·주요 수치·실행 방법): [infra/README.md](infra/README.md)
+> - 시나리오: [infra/scenarios/](infra/scenarios/) · AI 활용 기록: [infra/ai-log.md](infra/ai-log.md) · 오픈소스: [infra/THIRD_PARTY.md](infra/THIRD_PARTY.md) · 증빙: `infra/evidence/`(제출 zip에 마스킹본으로 포함)
+> - 공개 저장소: https://github.com/heejin116/zippay
+> - zippay는 내가 개발 중인 개인 프로젝트이며 실제 Zip Pay(Zip Co)와는 무관하다.
+
+![전체 구성도](infra/docs/images/architecture.png)
+
+| 주요 수치 | 결과 |
+|---|---|
+| 부하 | 50·100 RPS 서버 p95 38~44ms, 500 RPS(수요 10배)까지 에러 0% |
+| 가용성 | SLO 99.9% 목표 → 합성 요청 가용성 99.979%(6.6일, 실패 20회 중 17회는 장애 드릴) |
+| 장애 대응 | 노드 장애 중 실패 0건, DB RTO 91 → 59초(S1), 시크릿 커밋 차단·DB 외부 통신 차단(S4) |
+| 재현성 | destroy → apply 재구축 후 가입·로그인·충전 확인(명령 실행 15분 53초) |
+| 비용 | AWS 서울 환산 약 $242/월(약 32만 원), 가입자당 약 3원/월 |
+
+---
+
 **결제 코어 + AIOps 장애 대응 에이전트.**
 지갑·충전·P2P 송금을 처리하는 거래원장(결제 코어)을 잔액 무결성·동시성·멱등성 중심으로 만들고,
 그 위에 메트릭·로그를 근거로 장애 원인과 조치안을 제시하는 AIOps 에이전트를 붙인다.

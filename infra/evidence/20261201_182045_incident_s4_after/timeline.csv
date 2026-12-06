@@ -1,0 +1,31 @@
+time,elapsed_s,kind,event
+18:20:45,0.1,알림,ZippaySLOBurnFast https://127.0.0.1/api/auth/login → FIRING
+18:20:46,0.3,노드,89c88=Ready dd78c=Ready e4270=Ready eb321=Ready
+18:20:46,0.3,파드,backend Ready 2 · e4270:Ready eb321:Ready
+18:21:01,15.5,알림,ZippaySLOBurnFast https://127.0.0.1/api/auth/login → 해제
+18:21:39,53.5,사람,시작
+18:21:57,71.2,사람,"커밋 시도, 훅이 차단"
+18:22:14,88.5,사람,훅 우회 push
+18:22:29,103.2,사람,"Slack 유출 알림 도착, 대응 시작"
+18:22:33,108.0,절차,시작
+18:22:34,109.0,절차,1/5 옛 키 토큰 확보 — /users/me 200 (가입 201)
+18:22:34,109.0,절차,"2/5 새 키 생성, secrets.yml 갱신 (값 출력 안 함)"
+18:22:35,109.5,절차,3/5 K8s Secret 갱신
+18:22:37,111.8,파드,backend Ready 2 · 89c88:Running e4270:Ready eb321:Ready
+18:22:56,131.0,파드,backend Ready 2 · 89c88:Ready e4270:Ready eb321:Pending eb321:Terminating
+18:23:00,134.2,파드,backend Ready 2 · 89c88:Ready e4270:Ready eb321:Running eb321:Terminating
+18:23:03,137.3,파드,backend Ready 2 · 89c88:Ready e4270:Ready eb321:Running
+18:23:12,146.3,절차,4/5 backend 롤링 재시작 완료
+18:23:12,146.8,절차,5/5 옛 토큰 /users/me 401 (401이어야 함) · 새 로그인 /users/me 401 (200이어야 함)
+18:23:12,146.8,절차,확인 실패
+18:23:12,146.9,파드,backend Ready 2 · 89c88:Ready e4270:Terminating eb321:Ready
+18:23:19,153.3,파드,backend Ready 2 · 89c88:Ready eb321:Ready
+18:25:25,279.5,절차,S4 외부 통신 점검 시작 · 대상 https://example.com/ · 더미 데이터만 전송
+18:25:26,281.0,절차,lb: 열림 — 외부로 전송됨 (HTTP 405 0.224515s)
+18:25:32,286.5,절차,db01: 막힘 (000 5.000814s)
+18:25:38,292.6,절차,db02: 막힘 (000 5.000741s)
+18:25:42,296.7,알림,DbEgressBlocked db01 → FIRING
+18:25:50,304.7,절차,zippay 파드: 막힘 (000 5.000605s)
+18:25:50,304.7,절차,끝 · 기록 /Users/heejin/zippay/infra/evidence/20261201_182525_s4_egress_after.log
+18:25:58,312.1,알림,DbEgressBlocked db02 → FIRING
+18:25:58,312.6,사람,Slack 외부통신 알림 도착

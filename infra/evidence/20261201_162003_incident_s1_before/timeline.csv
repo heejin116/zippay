@@ -1,0 +1,44 @@
+time,elapsed_s,kind,event
+16:20:03,0.3,노드,89c88=Ready dd78c=Ready e4270=Ready eb321=Ready
+16:20:03,0.3,파드,backend Ready 2 · 89c88:Ready eb321:Ready
+16:21:11,67.9,사람,시작
+16:21:24,80.5,사람,eb321 정지
+16:21:25,81.6,요청,실패 시작 (000)
+16:21:31,87.9,요청,다시 성공
+16:21:33,89.7,알림,InstanceDown k8s-w2 → PENDING
+16:21:33,89.7,알림,ZippayApiDown https://127.0.0.1/api/auth/login → PENDING
+16:21:35,92.2,요청,실패 시작 (000)
+16:21:39,95.5,요청,다시 성공
+16:21:42,98.8,요청,실패 시작 (000)
+16:21:42,99.0,요청,다시 성공
+16:21:45,102.3,요청,실패 시작 (000)
+16:21:46,102.5,요청,다시 성공
+16:21:48,105.2,알림,ZippayApiDown https://127.0.0.1/api/auth/login → 해제
+16:21:49,105.9,요청,실패 시작 (000)
+16:21:52,109.1,요청,다시 성공
+16:21:55,112.4,요청,실패 시작 (000)
+16:21:56,112.6,요청,다시 성공
+16:21:59,116.0,요청,실패 시작 (000)
+16:22:02,119.2,요청,다시 성공
+16:22:06,123.0,요청,실패 시작 (000)
+16:22:12,128.6,노드,89c88=Ready dd78c=Ready e4270=Ready eb321=NotReady
+16:22:12,128.6,파드,backend Ready 1 · 89c88:Ready eb321:Running
+16:22:12,129.3,요청,다시 성공
+16:22:33,149.5,알림,InstanceDown k8s-w2 → FIRING
+16:27:18,435.2,파드,backend Ready 1 · 89c88:Ready e4270:Pending eb321:Terminating
+16:27:25,442.0,파드,backend Ready 1 · 89c88:Ready e4270:Running eb321:Terminating
+16:27:38,454.9,파드,backend Ready 2 · 89c88:Ready e4270:Ready eb321:Terminating
+16:28:15,492.4,요청,실패 시작 (000)
+16:28:17,493.5,사람,db01 크래시
+16:28:17,494.3,알림,PostgresDown db01 → PENDING
+16:28:33,509.7,알림,ZippayApiDown https://127.0.0.1/api/auth/login → PENDING
+16:28:47,524.2,알림,PostgresDown db01 → FIRING
+16:29:03,539.6,알림,ZippayApiDown https://127.0.0.1/api/auth/login → FIRING
+16:29:16,553.0,알림,ZippaySLOBurnFast https://127.0.0.1/api/auth/login → FIRING
+16:29:20,556.8,사람,"알림 확인, 대응 시작"
+16:29:39,576.2,사람,승격 시작
+16:29:46,582.6,요청,다시 성공
+16:29:48,585.0,알림,ZippayApiDown https://127.0.0.1/api/auth/login → 해제
+16:29:54,591.1,사람,승격 완료
+16:32:04,720.8,사람,eb321 재시작
+16:32:36,752.5,노드,89c88=Ready dd78c=Ready e4270=Ready eb321=Ready

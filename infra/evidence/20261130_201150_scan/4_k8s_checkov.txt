@@ -1,0 +1,5 @@
+kubernetes scan results:
+
+Passed checks: 176, Failed checks: 0, Skipped checks: 7
+
+

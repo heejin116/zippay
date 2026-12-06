@@ -1,0 +1,428 @@
+---
+# Source: zippay/templates/priorityclass.yaml
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: zippay-app
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+value: 1000
+globalDefault: false
+description: "zippay 결제 앱 파드 — 자원이 부족하면 모니터링보다 먼저 스케줄"
+
+---
+# Source: zippay/templates/networkpolicy.yaml
+# 1) 기본 거부: zippay 네임스페이스의 모든 파드는 명시적으로 허용한 것 외에 주고받지 않는다
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+
+---
+# Source: zippay/templates/networkpolicy.yaml
+# 2) DNS: 클러스터 DNS(kube-system)만
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+
+---
+# Source: zippay/templates/networkpolicy.yaml
+# 3) frontend: Ingress 컨트롤러에서만 받는다
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-frontend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - { protocol: TCP, port: 8080 }
+
+---
+# Source: zippay/templates/networkpolicy.yaml
+# 4) backend: Ingress 컨트롤러에서만 받고, 나가는 건 DB(5432)만
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-backend
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.1/32
+      ports:
+        - { protocol: TCP, port: 5432 }
+
+---
+# Source: zippay/templates/backend.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: zippay-backend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-backend
+
+---
+# Source: zippay/templates/frontend.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: zippay-frontend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-frontend
+
+---
+# Source: zippay/templates/backend.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zippay-backend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+data:
+  DB_URL: "jdbc:postgresql://192.0.2.1:5432/zippay"
+
+---
+# Source: zippay/templates/backend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: zippay-backend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  selector:
+    app.kubernetes.io/name: zippay-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+
+---
+# Source: zippay/templates/frontend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: zippay-frontend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  selector:
+    app.kubernetes.io/name: zippay-frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+
+---
+# Source: zippay/templates/backend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zippay-backend
+  labels:
+    app.kubernetes.io/name: zippay-backend
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  revisionHistoryLimit: 5   # helm rollback·kubectl rollout undo 용
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-backend
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0   # 새 파드가 Ready가 된 뒤에 옛 파드를 내린다(무중단 배포)
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zippay-backend
+        app.kubernetes.io/part-of: zippay
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: zippay-0.1.0
+      annotations:
+        # ConfigMap이 바뀌면 파드를 다시 띄운다(환경변수는 시작할 때만 읽힌다)
+        checksum/config: 2811ed85cb86d2e0bb88a99865fe5dfbb18ac955a9cb65358bad629eab1bc097
+    spec:
+      priorityClassName: zippay-app
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: ["pod-template-hash"]
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: zippay-backend
+      automountServiceAccountToken: false   # 앱이 K8s API를 쓰지 않는다
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001   # 이미지의 USER가 이름(app)이라 kubelet이 비루트를 확인하도록 숫자로 지정
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: backend
+          image: heejiin/zippay-backend:2a9ec7263ae26c9ca81de9b249d420ebb9d668ab
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: zippay-backend
+            - secretRef:
+                name: zippay-backend
+          # 시작이 느린 JVM: 최대 150초(5초 × 30)까지 기다린 뒤에 liveness를 시작한다
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:   # 멈춘 프로세스 → 재시작
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:  # 준비 안 된 파드엔 트래픽을 보내지 않는다
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            # 종료 신호 전에 잠깐 기다려, Ingress가 이 파드를 목록에서 뺀 뒤에 내려가게 한다(배포·drain 중 실패 요청 방지)
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp   # Tomcat 작업 디렉터리 (루트 파일시스템은 읽기 전용)
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
+---
+# Source: zippay/templates/frontend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zippay-frontend
+  labels:
+    app.kubernetes.io/name: zippay-frontend
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zippay-frontend
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zippay-frontend
+        app.kubernetes.io/part-of: zippay
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: zippay-0.1.0
+    spec:
+      priorityClassName: zippay-app
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys: ["pod-template-hash"]
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: zippay-frontend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101   # nginx-unprivileged 이미지의 nginx 사용자
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          image: heejiin/zippay-frontend:2a9ec7263ae26c9ca81de9b249d420ebb9d668ab
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NGINX_PORT
+              value: "8080"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            limits:
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # 루트 파일시스템은 읽기 전용: nginx가 쓰는 곳만 따로 연다
+            - name: tmp
+              mountPath: /tmp                # pid, 임시 파일
+            - name: conf
+              mountPath: /etc/nginx/conf.d   # 시작 시 envsubst가 default.conf를 만든다
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: conf
+          emptyDir: {}
+
+---
+# Source: zippay/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: zippay-backend
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zippay-backend
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+---
+# Source: zippay/templates/ingress.yaml
+# lb VM이 하던 경로 분기를 클러스터 안에서: /api → backend, / → frontend
+# 같은 출처(same-origin)를 유지해 HttpOnly 쿠키 인증이 그대로 동작한다.
+# /actuator는 backend로 보내지 않는다(외부 노출 차단, lb에서도 404).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zippay
+  labels:
+    app.kubernetes.io/part-of: zippay
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: zippay-0.1.0
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: zippay-backend
+                port: { name: http }
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zippay-frontend
+                port: { name: http }
