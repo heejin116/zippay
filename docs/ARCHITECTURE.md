@@ -2,7 +2,7 @@
 
 결제 코어의 설계 결정과 근거. API 규칙은 [API.md](API.md), 인프라는 [infra/README.md](../infra/README.md).
 
-- 도메인 중심 패키지(auth/wallet/ledger/charge, 예정: transfer) + common 기반 계층(config, error, idempotency, money, security).
+- 도메인 중심 패키지(auth/wallet/ledger/charge/transfer) + common 기반 계층(config, error, idempotency, money, security).
 - **원장이 진실의 원천**이고 `wallets.balance`는 같은 트랜잭션에서 갱신되는 캐시. 거래당 분개 합 = 0, Σ(원장) = Σ(잔액)을 대사 쿼리와 테스트로 검증.
 - 돈을 움직이는 유스케이스의 순서:
   1. (트랜잭션 밖) 멱등성 키 선조회 → 있으면 요청 해시를 비교해 재응답 또는 422

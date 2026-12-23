@@ -17,6 +17,9 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
     // 소유자 조건을 쿼리에 같이 건다 → 남의 지갑은 "없음"과 구분되지 않는다 (404)
     Optional<Wallet> findByIdAndUserId(Long id, Long userId);
 
+    // 송금 받는 지갑 찾기 (uk_wallets_user_currency라 최대 1개)
+    Optional<Wallet> findByUserIdAndCurrency(Long userId, Currency currency);
+
     boolean existsByUserIdAndCurrency(Long userId, Currency currency);
 
     /**

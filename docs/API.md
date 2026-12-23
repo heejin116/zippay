@@ -10,6 +10,7 @@
 | POST / GET | `/api/wallets` | 지갑 개설(통화당 1개) / 내 지갑 목록 |
 | GET | `/api/wallets/{walletId}` | 지갑 조회 (남의 지갑은 404) |
 | POST | `/api/wallets/{walletId}/charges` | 충전. `Idempotency-Key`(UUID) 헤더 필수, 본문 `{"amount": "10000"}` |
+| POST | `/api/wallets/{walletId}/transfers` | 송금(walletId = 보내는 지갑). `Idempotency-Key`(UUID) 헤더 필수, 본문 `{"recipientEmail": "b@example.com", "amount": "10000"}` |
 | GET | `/api/wallets/{walletId}/entries?before=&size=` | 거래내역(원장 분개) 최신순, 커서 페이지네이션 (남의 지갑은 404) |
 
 ## 충전 규칙
@@ -19,6 +20,18 @@
   지갑 보유 한도 KRW 2,000,000 · USD 2,000.00 · JPY 200,000 (초과 시 422 `BALANCE_LIMIT_EXCEEDED`, 송금 입금에도 적용).
   정책 값이라 DB CHECK가 아니라 도메인에서만 검사한다.
 - 응답: `201 {transactionId, walletId, currency, amount, balanceAfter, createdAt}`. `balanceAfter`는 그 거래 직후 잔액.
+
+## 송금 규칙
+- 받는 지갑은 `recipientEmail` + 보내는 지갑의 통화로 찾는다. 같은 통화끼리만 보낸다. 1회 송금 한도는 따로 없다.
+- 차감 → 입금 → 원장 기록이 한 트랜잭션이다. 입금이 실패하면 먼저 차감한 금액까지 롤백된다.
+- 응답: `201 {transactionId, walletId, recipientEmail, currency, amount, balanceAfter, createdAt}`. `walletId`·`balanceAfter`는 보낸 지갑 기준이며, 받는 사람의 지갑 id·잔액은 주지 않는다.
+
+| 상황 | 응답 |
+|---|---|
+| 이메일 누락·형식 오류 / 본인에게 송금 | 400 `INVALID_INPUT` / `INVALID_RECIPIENT` |
+| 미가입, 또는 받는 사람에게 해당 통화 지갑이 없음 (구분하지 않음) | 404 `RECIPIENT_NOT_FOUND` |
+| 보내는 지갑 잔액 부족 | 422 `INSUFFICIENT_BALANCE` |
+| 받는 지갑 보유 한도 초과 (이유는 밝히지 않음) | 422 `RECIPIENT_CANNOT_RECEIVE` |
 
 ## 거래내역
 - 지갑 분개(WALLET) 1줄 = 내역 1줄. 잔액 캐시가 아니라 원장을 그대로 읽는다.
@@ -35,7 +48,7 @@
 | 헤더 없음 / UUID 아님 | 400 `IDEMPOTENCY_KEY_REQUIRED` / `INVALID_IDEMPOTENCY_KEY` |
 | 처음 보는 키 | 처리 후 201 |
 | 같은 키 · 같은 요청 | 원래 결과 그대로 201 + `Idempotent-Replayed: true` (잔액은 한 번만 반영) |
-| 같은 키 · 다른 요청 (금액·지갑·거래 유형이 다름) | 422 `IDEMPOTENCY_KEY_REUSED` |
+| 같은 키 · 다른 요청 (금액·지갑·받는 사람·거래 유형이 다름) | 422 `IDEMPOTENCY_KEY_REUSED` |
 
 - 키는 사용자별로 유일하다: UNIQUE(user_id, idempotency_key). 대소문자만 다른 키는 같은 키로 본다.
-- "같은 요청"은 원본 JSON 바이트가 아니라 정규화한 값(`type=CHARGE&walletId=..&currency=..&amount=..`)의 SHA-256으로 판정한다. 공백·필드 순서·`10000`/`10000.00` 차이는 같은 요청이다.
+- "같은 요청"은 원본 JSON 바이트가 아니라 정규화한 값(충전 `type=CHARGE&walletId=..&currency=..&amount=..`, 송금 `type=TRANSFER&fromWalletId=..&currency=..&amount=..&recipientEmail=..`)의 SHA-256으로 판정한다. 공백·필드 순서·`10000`/`10000.00` 차이는 같은 요청이다.
