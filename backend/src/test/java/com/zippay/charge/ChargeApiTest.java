@@ -181,6 +181,8 @@ class ChargeApiTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_AMOUNT"));
         charge(alice, wallet, key(), "{\"amount\":100.5}")     // KRW 소수 금지
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_AMOUNT"));
+        charge(alice, wallet, key(), "{\"amount\":\"1e10000000\"}")   // 지수 표기로 자릿수 폭발 유도
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_AMOUNT"));
         charge(alice, wallet, key(), "{}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         charge(alice, wallet, key(), "{\"amount\":\"abc\"}")

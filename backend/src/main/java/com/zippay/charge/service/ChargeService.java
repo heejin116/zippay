@@ -15,7 +15,6 @@ import com.zippay.wallet.repository.WalletRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 
 import static com.zippay.ledger.domain.LedgerTransactionType.CHARGE;
@@ -69,8 +68,7 @@ public class ChargeService {
         if (amount.signum() <= 0) {
             throw new InvalidAmountException("충전 금액은 0보다 커야 합니다.");
         }
-        currency.requireValidScale(amount);
-        return amount.setScale(currency.fractionDigits(), RoundingMode.UNNECESSARY);
+        return currency.normalize(amount);
     }
 
     /** 해시 대상 정규화 문자열. 형식을 바꾸면 기존 키의 재요청이 전부 422가 되므로 바꾸지 않는다. */

@@ -34,4 +34,21 @@ class CurrencyTest {
         assertThatThrownBy(() -> Currency.JPY.requireValidScale(new BigDecimal("1.5"))).isInstanceOf(InvalidAmountException.class);
         assertThatThrownBy(() -> Currency.USD.requireValidScale(new BigDecimal("0.001"))).isInstanceOf(InvalidAmountException.class);
     }
+
+    @Test
+    void normalize_unifies_representation_to_currency_scale() {
+        assertThat(Currency.KRW.normalize(new BigDecimal("10000.00")).toPlainString()).isEqualTo("10000");
+        assertThat(Currency.KRW.normalize(new BigDecimal("1e4")).toPlainString()).isEqualTo("10000");
+        assertThat(Currency.USD.normalize(new BigDecimal("12.5")).toPlainString()).isEqualTo("12.50");
+    }
+
+    @Test
+    void normalize_rejects_extreme_exponents_without_expanding_them() {
+        // 펼치면 수천만~수십억 자리 → 펼치기 전에 거부해야 한다
+        for (String huge : new String[]{"1e15", "1e10000000", "1e2147483647", "1e-10000000", "1e-2147483647"}) {
+            assertThatThrownBy(() -> Currency.KRW.normalize(new BigDecimal(huge)))
+                    .as(huge).isInstanceOf(InvalidAmountException.class);
+        }
+        assertThatCode(() -> Currency.KRW.normalize(new BigDecimal("999999999999999"))).doesNotThrowAnyException(); // 15자리
+    }
 }
