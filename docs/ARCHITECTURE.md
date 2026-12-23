@@ -9,6 +9,6 @@
   2. (한 트랜잭션, `LedgerService.post`) 지갑 락(`PESSIMISTIC_WRITE`, 지갑 id 오름차순) → 잔액 변경 → 거래 헤더+분개를 한 번에 저장(UNIQUE가 중복의 최종 방어) → outbox(STEP 7)
   3. (트랜잭션 밖) 2에서 멱등성 UNIQUE 위반이면 롤백 후 새로 조회해 1과 같이 처리
 - 헤더를 먼저 INSERT하지 않는 이유: `balance_after`는 락·잔액 변경 뒤에야 정해지고, 헤더+분개를 한 묶음으로 검증하기 위해서.
-- 바깥 계층(`ChargeService`)에 `@Transactional`이 없는 이유: Postgres는 UNIQUE 위반 후 트랜잭션을 aborted 상태로 만들어 이후 SELECT도 거부한다. 그래서 먼저 커밋된 거래를 다시 조회하는 일은 롤백 뒤 새 트랜잭션에서만 가능하다.
+- 바깥 계층(`ChargeService`, 멱등 처리를 맡는 `IdempotentLedgerService`)에 `@Transactional`이 없는 이유: Postgres는 UNIQUE 위반 후 트랜잭션을 aborted 상태로 만들어 이후 SELECT도 거부한다. 그래서 먼저 커밋된 거래를 다시 조회하는 일은 롤백 뒤 새 트랜잭션에서만 가능하다.
 - 같은 키로 동시에 들어온 요청은 같은 지갑이면 지갑 락에서, 다른 지갑이면 UNIQUE 인덱스에서 직렬화된다. 선행 요청이 커밋되면 후행은 UNIQUE 위반 → 기존 결과 재반환, 선행이 롤백되면 후행이 정상 처리. (`ChargeConcurrencyTest`로 검증)
 - 실패한 요청(한도 초과·잔액 부족 등)은 롤백되어 키가 남지 않으므로 재시도 시 재실행된다 (효과가 없었으므로 안전).
