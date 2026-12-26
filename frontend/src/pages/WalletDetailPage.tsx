@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { isApiError } from '../api/client'
-import { useCharge, useWallet, useWalletEntries, type LedgerTransactionType, type Wallet } from '../api/wallets'
+import {
+  useCharge,
+  useTransfer,
+  useWallet,
+  useWalletEntries,
+  type LedgerTransactionType,
+  type Wallet,
+} from '../api/wallets'
 import { Button, Card, ErrorMessage, Field, Spinner } from '../components/ui'
 import { CURRENCY_NAME, formatMoney } from '../lib/money'
 
@@ -32,6 +39,8 @@ export function WalletDetailPage() {
       </Card>
 
       <ChargeForm wallet={w} />
+
+      <TransferForm wallet={w} />
 
       <EntryHistory wallet={w} />
     </div>
@@ -94,6 +103,94 @@ function ChargeForm({ wallet }: { wallet: Wallet }) {
             {formatMoney(charge.data.amount, charge.data.currency)} 충전 완료 · 거래 후 잔액{' '}
             {formatMoney(charge.data.balanceAfter, charge.data.currency)}
             {charge.data.replayed && ' (이미 처리된 요청이라 원래 결과를 표시합니다)'}
+          </p>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * Idempotency-Key 규칙은 ChargeForm과 같다. 받는 사람이나 금액이 바뀌면 새 의도이므로 새 키를 쓴다.
+ * 결과를 알 수 없는 실패(연결 끊김·5xx) 뒤에 키를 유지하는 것이 특히 중요하다 — 새 키로 다시 보내면 두 번 송금될 수 있다.
+ */
+function TransferForm({ wallet }: { wallet: Wallet }) {
+  const [recipientEmail, setRecipientEmail] = useState('')
+  const [amount, setAmount] = useState('')
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
+  const transfer = useTransfer(wallet.id)
+  // 0 = 응답을 받지 못함. 4xx는 서버가 거절한 것이 확실하므로 제외한다
+  const outcomeUnknown = isApiError(transfer.error) && (transfer.error.status === 0 || transfer.error.status >= 500)
+
+  const startNewIntent = () => {
+    setIdempotencyKey(crypto.randomUUID())
+    transfer.reset()
+  }
+
+  return (
+    <Card>
+      <h3 className="mb-3 text-sm font-semibold">송금</h3>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          transfer.mutate(
+            { recipientEmail: recipientEmail.trim(), amount: amount.trim(), idempotencyKey },
+            {
+              onSuccess: () => {
+                setRecipientEmail('')
+                setAmount('')
+                setIdempotencyKey(crypto.randomUUID())
+              },
+            },
+          )
+        }}
+      >
+        <Field
+          id="transfer-recipient"
+          label="받는 사람 이메일"
+          type="email"
+          autoComplete="off"
+          disabled={transfer.isPending}
+          value={recipientEmail}
+          onChange={(e) => {
+            setRecipientEmail(e.target.value)
+            startNewIntent()
+          }}
+        />
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <Field
+              id="transfer-amount"
+              label={`금액 (${wallet.currency})`}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={wallet.currency === 'USD' ? '10.00' : '10000'}
+              disabled={transfer.isPending}
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value)
+                startNewIntent()
+              }}
+            />
+          </div>
+          <Button type="submit" disabled={transfer.isPending || recipientEmail.trim() === '' || amount.trim() === ''}>
+            {transfer.isPending ? '송금 중…' : '송금'}
+          </Button>
+        </div>
+      </form>
+      <div className="mt-3 space-y-2">
+        <ErrorMessage error={transfer.error} />
+        {outcomeUnknown && (
+          <p className="text-sm text-neutral-600">
+            송금이 처리됐는지 확인되지 않았습니다. 내용을 바꾸지 말고 다시 누르세요. 이미 처리됐다면 두 번 보내지지 않습니다.
+          </p>
+        )}
+        {transfer.data && (
+          <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+            {transfer.data.recipientEmail}님에게 {formatMoney(transfer.data.amount, transfer.data.currency)} 송금 완료 · 거래 후
+            잔액 {formatMoney(transfer.data.balanceAfter, transfer.data.currency)}
+            {transfer.data.replayed && ' (이미 처리된 요청이라 원래 결과를 표시합니다)'}
           </p>
         )}
       </div>

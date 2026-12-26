@@ -21,6 +21,19 @@ export type Charge = {
 
 export type ChargeResult = Charge & { replayed: boolean }
 
+/** 송금 결과. walletId·balanceAfter는 보낸 지갑 기준이다 (받는 사람의 잔액은 서버가 주지 않는다) */
+export type Transfer = {
+  transactionId: number
+  walletId: number
+  recipientEmail: string
+  currency: Currency
+  amount: string
+  balanceAfter: string
+  createdAt: string
+}
+
+export type TransferResult = Transfer & { replayed: boolean }
+
 export type LedgerTransactionType = 'CHARGE' | 'TRANSFER'
 
 /** 지갑 거래내역 1줄 = 지갑 분개 1줄 */
@@ -69,6 +82,20 @@ export const walletApi = {
     })
     return { ...res.data, replayed: res.headers.get('Idempotent-Replayed') === 'true' }
   },
+  /** 통화는 보내는 지갑에서 정해지므로 보내지 않는다 */
+  transfer: async (
+    walletId: number,
+    recipientEmail: string,
+    amount: string,
+    idempotencyKey: string,
+  ): Promise<TransferResult> => {
+    const res = await apiRaw<Transfer>(`/wallets/${walletId}/transfers`, {
+      method: 'POST',
+      body: { recipientEmail, amount },
+      headers: { 'Idempotency-Key': idempotencyKey },
+    })
+    return { ...res.data, replayed: res.headers.get('Idempotent-Replayed') === 'true' }
+  },
 }
 
 export function useWallets() {
@@ -110,5 +137,15 @@ export function useCharge(walletId: number) {
       walletApi.charge(walletId, amount, idempotencyKey),
     // ['wallets'] 접두사 무효화 → 목록과 상세가 함께 갱신된다
     onSuccess: () => queryClient.invalidateQueries({ queryKey: walletKeys.all }),
+  })
+}
+
+export function useTransfer(walletId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { recipientEmail: string; amount: string; idempotencyKey: string }) =>
+      walletApi.transfer(walletId, v.recipientEmail, v.amount, v.idempotencyKey),
+    // 실패해도 갱신한다: 응답만 끊기고 서버에서는 송금이 끝났을 수 있다
+    onSettled: () => queryClient.invalidateQueries({ queryKey: walletKeys.all }),
   })
 }
