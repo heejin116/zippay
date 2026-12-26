@@ -6,6 +6,8 @@ import com.zippay.common.money.Currency;
 import com.zippay.ledger.domain.LedgerTransaction;
 import com.zippay.ledger.domain.LedgerTransactionType;
 import com.zippay.ledger.repository.LedgerTransactionRepository;
+import com.zippay.wallet.exception.BalanceLimitExceededException;
+import com.zippay.wallet.exception.InsufficientBalanceException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -42,6 +44,7 @@ public class IdempotentLedgerService {
      *   2. 처음 보는 키일 때만 postings를 평가 (한도 확인 등 "새로 실행할 때만" 할 검사를 여기에 둔다)
      *   3. LedgerService.post() — 락 → 잔액 변경 → 헤더+분개 저장, 한 트랜잭션
      *   4. 3에서 멱등성 UNIQUE 위반 = 같은 키의 동시 요청이 먼저 커밋됨 → 롤백 후 재조회해서 1과 같이 처리
+     *      잔액 부족·보유 한도 초과도 선행 요청이 잔액을 바꿔서 난 것일 수 있으므로, 던지기 전에 같은 키의 거래를 확인한다
      * 실패한 요청은 롤백되어 키가 남지 않으므로, 같은 키로 재시도하면 다시 실행된다 (효과가 없었으므로 안전).
      *
      * @param idempotencyKey IdempotencyKey.normalize()를 거친 키
@@ -67,6 +70,12 @@ public class IdempotentLedgerService {
                 throw e;
             }
             // 여기는 post()의 트랜잭션이 이미 롤백된 뒤라 새 트랜잭션에서 커밋된 선행 거래가 보인다
+            LedgerTransaction winner = findWithEntries(userId, idempotencyKey).orElseThrow(() -> e);
+            return replay(winner, requestHash);
+        } catch (InsufficientBalanceException | BalanceLimitExceededException e) {
+            // 같은 키의 선행 요청이 끝날 때까지 지갑 락을 기다렸다면, 여기서 본 잔액은 그 거래가 이미 반영된 값이다.
+            // (예: 전액 송금의 동시 재시도 → 잔액 0을 보고 "부족") 이때 오류를 내면 성공한 거래를 실패로 알리게 되고,
+            // 사용자가 새 키로 다시 보내 중복 송금할 수 있다. 같은 키의 거래가 없으면 진짜 실패이므로 그대로 던진다.
             LedgerTransaction winner = findWithEntries(userId, idempotencyKey).orElseThrow(() -> e);
             return replay(winner, requestHash);
         }

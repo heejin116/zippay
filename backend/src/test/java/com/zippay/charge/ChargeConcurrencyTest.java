@@ -22,15 +22,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 import static com.zippay.common.money.Currency.KRW;
 import static com.zippay.common.money.Currency.USD;
+import static com.zippay.support.ConcurrentRunner.runConcurrently;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -65,6 +60,23 @@ class ChargeConcurrencyTest {
         assertThat(results).extracting(r -> r.response().transactionId()).containsOnly(results.get(0).response().transactionId());
         assertThat(results).extracting(r -> r.response().balanceAfter()).containsOnly("10000");
         assertThat(balanceOf(walletId)).isEqualByComparingTo("10000");
+        assertReconciled();
+    }
+
+    @Test
+    void concurrent_requests_with_same_key_that_reach_balance_limit_all_get_original_result() throws Exception {
+        // 100만 + 100만 = 보유 한도 200만. 후행은 이미 반영된 잔액 위에 또 더하려다 한도에 걸린다
+        Long userId = newUser();
+        Long walletId = newWallet(userId, KRW);
+        chargeService.charge(userId, walletId, UUID.randomUUID().toString(), new BigDecimal("1000000"));
+        String key = UUID.randomUUID().toString();
+
+        List<ChargeResult> results = successes(runConcurrently(Collections.<Callable<ChargeResult>>nCopies(THREADS,
+                () -> chargeService.charge(userId, walletId, key, new BigDecimal("1000000")))));
+
+        assertThat(results).hasSize(THREADS);
+        assertThat(results).filteredOn(r -> !r.replayed()).hasSize(1);
+        assertThat(balanceOf(walletId)).isEqualByComparingTo("2000000");
         assertReconciled();
     }
 
@@ -109,39 +121,6 @@ class ChargeConcurrencyTest {
     }
 
     // ---------- 헬퍼 ----------
-
-    /** 모든 작업을 동시에 출발시키고, 각 결과(성공 값 또는 던진 예외)를 순서대로 돌려준다. */
-    private static <T> List<Object> runConcurrently(List<? extends Callable<T>> tasks) throws InterruptedException {
-        ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
-        CountDownLatch ready = new CountDownLatch(tasks.size());
-        CountDownLatch start = new CountDownLatch(1);
-        try {
-            List<Future<T>> futures = new ArrayList<>();
-            for (Callable<T> task : tasks) {
-                futures.add(pool.submit(() -> {
-                    ready.countDown();
-                    start.await();
-                    return task.call();
-                }));
-            }
-            ready.await();
-            start.countDown();
-
-            List<Object> outcomes = new ArrayList<>();
-            for (Future<T> f : futures) {
-                try {
-                    outcomes.add(f.get(30, TimeUnit.SECONDS));
-                } catch (ExecutionException e) {
-                    outcomes.add(e.getCause());
-                } catch (java.util.concurrent.TimeoutException e) {
-                    throw new AssertionError("동시 요청이 30초 안에 끝나지 않음 (데드락 의심)", e);
-                }
-            }
-            return outcomes;
-        } finally {
-            pool.shutdownNow();
-        }
-    }
 
     private static List<ChargeResult> successes(List<Object> outcomes) {
         List<ChargeResult> results = new ArrayList<>();
