@@ -231,7 +231,14 @@ function EntryHistory({ wallet }: { wallet: Wallet }) {
                 page.items.map((e) => (
                   <tr key={e.entryId}>
                     <td className="px-5 py-3 text-neutral-500 tabular-nums">{dateTime.format(new Date(e.createdAt))}</td>
-                    <td className="px-5 py-3">{TYPE_LABEL[e.type]}</td>
+                    <td className="px-5 py-3">
+                      {TYPE_LABEL[e.type]}
+                      {e.counterparty && (
+                        <div className="text-xs text-neutral-500">
+                          {e.amount.startsWith('-') ? '받는 분' : '보낸 분'} {e.counterparty}
+                        </div>
+                      )}
+                    </td>
                     <td
                       className={`px-5 py-3 text-right tabular-nums ${e.amount.startsWith('-') ? 'text-red-600' : 'text-green-700'}`}
                     >

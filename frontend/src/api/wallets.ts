@@ -46,6 +46,8 @@ export type WalletEntry = {
   amount: string
   /** 이 분개 직후 잔액 */
   balanceAfter: string
+  /** 송금 상대의 가린 이메일 (he***@gmail.com). 충전이면 null */
+  counterparty: string | null
   createdAt: string
 }
 

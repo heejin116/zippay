@@ -61,7 +61,7 @@ cd frontend && npm install && npm run dev
 - [x] STEP 3 지갑 (사용자·통화당 1개, 잔액 음수 금지)
 - [x] STEP 4 원장 (거래 헤더 + 분개, append-only)
 - [x] STEP 5 충전 (멱등성 키)
-- [ ] STEP 6 KRW P2P 송금 (지갑 id 오름차순 락, 멱등성 키)
+- [x] STEP 6 P2P 송금 (같은 통화 지갑끼리, 지갑 id 오름차순 락, 멱등성 키)
 - [ ] STEP 7 Transactional Outbox (테이블·기록까지)
 - [ ] STEP 8 동시성 테스트 (수백 건 동시 송금 → 총 잔액 정합성, 결과 수치 기록)
 - [ ] STEP 9 refresh 토큰 회전 (해시 저장, 재사용 감지)

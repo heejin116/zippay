@@ -82,6 +82,27 @@ class TransferApiTest {
     }
 
     @Test
+    void history_shows_masked_counterparty_on_both_sides_and_none_for_charge() throws Exception {
+        Member alice = member("KRW", 30000);
+        Member bob = member("KRW", 0);
+        Member carol = memberWithEmail("carol-" + UUID.randomUUID() + "@zippay.com", "KRW");
+        transfer(alice, key(), bob.email, "1000").andExpect(status().isCreated());
+        transfer(alice, key(), carol.email, "2000").andExpect(status().isCreated());
+
+        entries(alice)   // 최신순: carol에게, bob에게, 충전
+                .andExpect(jsonPath("$.items.length()").value(3))
+                .andExpect(jsonPath("$.items[0].counterparty").value("ca***@zippay.com"))
+                .andExpect(jsonPath("$.items[1].counterparty").value("tr***@zippay.com"))
+                .andExpect(jsonPath("$.items[2].type").value("CHARGE"))
+                .andExpect(jsonPath("$.items[2].counterparty").isEmpty())
+                .andExpect(content().string(not(containsString(bob.email))))      // 전체 이메일은 어디에도 없다
+                .andExpect(content().string(not(containsString(carol.email))));
+        entries(carol)
+                .andExpect(jsonPath("$.items[0].counterparty").value("tr***@zippay.com"))
+                .andExpect(content().string(not(containsString(alice.email))));
+    }
+
+    @Test
     void entire_balance_can_be_sent() throws Exception {
         Member alice = member("KRW", 1000);
         Member bob = member("KRW", 0);
@@ -269,7 +290,10 @@ class TransferApiTest {
 
     /** 가입·로그인 → 지갑 개설 → 금액이 0보다 크면 차례로 충전 (1회 충전 한도 때문에 나눠서 받는다) */
     private Member member(String currency, int... charges) throws Exception {
-        String email = "transfer-" + UUID.randomUUID() + "@zippay.com";
+        return memberWithEmail("transfer-" + UUID.randomUUID() + "@zippay.com", currency, charges);
+    }
+
+    private Member memberWithEmail(String email, String currency, int... charges) throws Exception {
         String credentials = "{\"email\":\"" + email + "\",\"password\":\"password123!\"}";
         mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON).content(credentials))
                 .andExpect(status().isCreated());

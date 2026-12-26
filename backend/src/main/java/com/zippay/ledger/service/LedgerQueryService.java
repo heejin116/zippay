@@ -2,8 +2,11 @@ package com.zippay.ledger.service;
 
 import com.zippay.common.error.InvalidQueryParameterException;
 import com.zippay.ledger.domain.LedgerEntry;
+import com.zippay.ledger.domain.LedgerTransaction;
+import com.zippay.ledger.domain.LedgerTransactionType;
 import com.zippay.ledger.dto.WalletEntryPage;
 import com.zippay.ledger.dto.WalletEntryResponse;
+import com.zippay.ledger.repository.Counterparty;
 import com.zippay.ledger.repository.LedgerEntryRepository;
 import com.zippay.wallet.exception.WalletNotFoundException;
 import com.zippay.wallet.repository.WalletRepository;
@@ -12,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 원장 읽기 전용 유스케이스. 쓰기(LedgerService.post)와 분리해 락·잔액 변경 경로에 섞이지 않게 한다.
@@ -53,11 +58,27 @@ public class LedgerQueryService {
         List<LedgerEntry> rows = ledgerEntryRepository.findWalletHistory(
                 walletId, before == null ? Long.MAX_VALUE : before, Limit.of(pageSize + 1));
         boolean hasNext = rows.size() > pageSize;
-        List<WalletEntryResponse> items = rows.stream()
-                .limit(pageSize)
-                .map(WalletEntryResponse::from)
+        List<LedgerEntry> page = hasNext ? rows.subList(0, pageSize) : rows;
+        Map<Long, String> counterparties = maskedCounterparties(page, walletId);
+        List<WalletEntryResponse> items = page.stream()
+                .map(e -> WalletEntryResponse.from(e, counterparties.get(e.getTransaction().getId())))
                 .toList();
         Long nextCursor = hasNext ? items.getLast().entryId() : null;
         return new WalletEntryPage(items, nextCursor);
+    }
+
+    /** 거래 id → 상대방의 가린 이메일. 송금이 없는 페이지면 조회하지 않는다. */
+    private Map<Long, String> maskedCounterparties(List<LedgerEntry> page, Long walletId) {
+        List<Long> transferIds = page.stream()
+                .map(LedgerEntry::getTransaction)
+                .filter(tx -> tx.getType() == LedgerTransactionType.TRANSFER)
+                .map(LedgerTransaction::getId)
+                .toList();
+        if (transferIds.isEmpty()) {
+            return Map.of();
+        }
+        // 송금은 WALLET 분개가 2줄이라(LedgerTransaction 검증) 상대는 거래당 정확히 1명이다
+        return ledgerEntryRepository.findCounterparties(transferIds, walletId).stream()
+                .collect(Collectors.toMap(Counterparty::transactionId, c -> c.email().masked()));
     }
 }

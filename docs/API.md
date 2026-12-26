@@ -35,8 +35,9 @@
 
 ## 거래내역
 - 지갑 분개(WALLET) 1줄 = 내역 1줄. 잔액 캐시가 아니라 원장을 그대로 읽는다.
-- 응답: `200 {items: [{entryId, transactionId, type, currency, amount, balanceAfter, createdAt}], nextCursor}`.
+- 응답: `200 {items: [{entryId, transactionId, type, currency, amount, balanceAfter, counterparty, createdAt}], nextCursor}`.
   `amount`는 부호 있는 금액(+입금 / −출금), `balanceAfter`는 그 분개 직후 잔액.
+- `counterparty`는 송금 상대의 가린 이메일(`he***@gmail.com`), 충전이면 `null`.
 - 페이지네이션은 키셋(분개 id) 방식: `nextCursor`를 다음 요청의 `before`로 넘긴다. `null`이면 마지막 페이지.
   `ix_ledger_entries_wallet_id (wallet_id, id)` 인덱스를 역순으로 타므로 OFFSET과 달리 깊은 페이지도 비용이 일정하고,
   조회 중 새 거래가 들어와도 항목이 밀리거나 중복되지 않는다. 전체 건수(COUNT)는 주지 않는다.
