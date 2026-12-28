@@ -6,6 +6,7 @@ import com.zippay.auth.domain.User;
 import com.zippay.auth.repository.UserRepository;
 import com.zippay.ledger.repository.LedgerReconciliationRepository;
 import com.zippay.ledger.repository.LedgerTransactionRepository;
+import com.zippay.outbox.service.OutboxService;
 import com.zippay.wallet.domain.Wallet;
 import com.zippay.wallet.exception.InsufficientBalanceException;
 import com.zippay.wallet.repository.WalletRepository;
@@ -35,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * 커밋된 데이터는 남는다(원장은 append-only라 지울 수도 없다) → 사용자·지갑·키를 매번 새로 만든다.
  */
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, LedgerService.class, LedgerReconciliationRepository.class})
+@Import({TestcontainersConfiguration.class, LedgerService.class, OutboxService.class, LedgerReconciliationRepository.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class LedgerServiceRollbackTest {
 
