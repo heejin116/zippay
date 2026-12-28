@@ -61,7 +61,7 @@ cd frontend && npm install && npm run dev
 - [x] STEP 3 지갑 (사용자·통화당 1개, 잔액 음수 금지)
 - [x] STEP 4 원장 (거래 헤더 + 분개, append-only)
 - [x] STEP 5 충전 (멱등성 키)
-- [ ] STEP 6 KRW P2P 송금 (지갑 id 오름차순 락, 멱등성 키)
+- [x] STEP 6 P2P 송금 (같은 통화 지갑끼리, 지갑 id 오름차순 락, 멱등성 키)
 - [ ] STEP 7 Transactional Outbox (테이블·기록까지)
 - [ ] STEP 8 동시성 테스트 (수백 건 동시 송금 → 총 잔액 정합성, 결과 수치 기록)
 - [ ] STEP 9 refresh 토큰 회전 (해시 저장, 재사용 감지)
@@ -81,18 +81,6 @@ cd frontend && npm install && npm run dev
 Solid Cloud(Apache CloudStack 기반 프라이빗 클라우드)에 Terraform으로 자원을 만들고 Ansible·Helm으로 구성한다 — 격리 네트워크(lb·DB) + Kubernetes 앱 계층(worker 3대, HPA), nginx LB(TLS·정적 캐시), DB primary+standby(스트리밍 복제·백업), Prometheus·Alertmanager(Slack) 관측, 장애·보안 사고 시나리오 대응.
 - 공개 저장소: https://github.com/heejin116/zippay
 - 구성도·주요 수치·실행 방법: **[infra/README.md](infra/README.md)** · 리포트: [infra/docs/REPORT.md](infra/docs/REPORT.md)
-
-## API (구현된 것)
-| 메서드 | 경로 | 설명 |
-|---|---|---|
-| POST | `/api/auth/signup` · `/api/auth/login` · `/api/auth/logout` | 회원가입 · 로그인(HttpOnly 쿠키 JWT) · 로그아웃 |
-| GET | `/api/users/me` | 내 정보 |
-| POST / GET | `/api/wallets` | 지갑 개설(통화당 1개) / 내 지갑 목록 |
-| GET | `/api/wallets/{walletId}` | 지갑 조회 (남의 지갑은 404) |
-| POST | `/api/wallets/{walletId}/charges` | 충전. `Idempotency-Key`(UUID) 헤더 필수, 본문 `{"amount": "10000"}` |
-
-- 돈을 움직이는 요청은 `Idempotency-Key`(UUID) 헤더 필수 — 같은 키·같은 요청은 원래 결과를 재응답, 같은 키·다른 요청은 422
-- 충전 한도·응답 형식·멱등성 규칙 전체는 **[docs/API.md](docs/API.md)**
 
 ## 핵심 설계
 - **원장이 진실의 원천**: 거래 헤더 + 분개(append-only), 거래당 분개 합 = 0, `wallets.balance`는 같은 트랜잭션에서 갱신하는 캐시

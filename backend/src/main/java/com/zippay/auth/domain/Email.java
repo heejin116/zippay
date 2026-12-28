@@ -28,4 +28,14 @@ public record Email(String value) {
             throw new IllegalArgumentException("올바르지 않은 이메일 형식입니다.");
         }
     }
+
+    /**
+     * 다른 사용자에게 보여 줄 때 쓰는 표기: "heejin@gmail.com" → "he***@gmail.com".
+     * 앞 2자까지만 보이고, 아이디가 2자 이하면 최소 1자는 가린다 ("ab" → "a***", "a" → "***").
+     * '*'는 항상 3개라 아이디 길이도 드러나지 않는다.
+     */
+    public String masked() {
+        int at = value.indexOf('@');
+        return value.substring(0, Math.min(2, at - 1)) + "***" + value.substring(at);
+    }
 }

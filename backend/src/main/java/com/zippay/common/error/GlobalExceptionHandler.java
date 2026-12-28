@@ -8,6 +8,9 @@ import com.zippay.common.idempotency.InvalidIdempotencyKeyException;
 import com.zippay.common.money.InvalidAmountException;
 import com.zippay.common.money.UnsupportedCurrencyException;
 import com.zippay.ledger.exception.InvalidLedgerTransactionException;
+import com.zippay.transfer.exception.InvalidRecipientException;
+import com.zippay.transfer.exception.RecipientCannotReceiveException;
+import com.zippay.transfer.exception.RecipientNotFoundException;
 import com.zippay.wallet.exception.BalanceLimitExceededException;
 import com.zippay.wallet.exception.DuplicateWalletException;
 import com.zippay.wallet.exception.InsufficientBalanceException;
@@ -139,10 +142,30 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(UNPROCESSABLE).body(new ApiError(UNPROCESSABLE, "BALANCE_LIMIT_EXCEEDED", e.getMessage()));
     }
 
-    // 422: 잔액 부족 (STEP 6 송금에서 사용) — 보유 한도와 같은 이유로 422
+    // 422: 잔액 부족 — 보유 한도와 같은 이유로 422
     @ExceptionHandler(InsufficientBalanceException.class)
     public ResponseEntity<ApiError> handleInsufficientBalance(InsufficientBalanceException e) {
         return ResponseEntity.status(UNPROCESSABLE).body(new ApiError(UNPROCESSABLE, "INSUFFICIENT_BALANCE", e.getMessage()));
+    }
+
+    // ---------- 송금 ----------
+
+    // 400: 받는 사람 지정 오류 (이메일 형식, 본인에게 송금)
+    @ExceptionHandler(InvalidRecipientException.class)
+    public ResponseEntity<ApiError> handleInvalidRecipient(InvalidRecipientException e) {
+        return ResponseEntity.badRequest().body(new ApiError(400, "INVALID_RECIPIENT", e.getMessage()));
+    }
+
+    // 404: 미가입 + 해당 통화 지갑 없음 (구분하지 않는다)
+    @ExceptionHandler(RecipientNotFoundException.class)
+    public ResponseEntity<ApiError> handleRecipientNotFound(RecipientNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(404, "RECIPIENT_NOT_FOUND", e.getMessage()));
+    }
+
+    // 422: 받는 지갑의 보유 한도 초과. BALANCE_LIMIT_EXCEEDED로 내면 받는 사람의 잔액 수준이 드러난다
+    @ExceptionHandler(RecipientCannotReceiveException.class)
+    public ResponseEntity<ApiError> handleRecipientCannotReceive(RecipientCannotReceiveException e) {
+        return ResponseEntity.status(UNPROCESSABLE).body(new ApiError(UNPROCESSABLE, "RECIPIENT_CANNOT_RECEIVE", e.getMessage()));
     }
 
     // ---------- 기타 ----------
