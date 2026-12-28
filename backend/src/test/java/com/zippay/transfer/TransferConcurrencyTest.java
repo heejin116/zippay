@@ -5,9 +5,11 @@ import com.zippay.auth.domain.Email;
 import com.zippay.auth.domain.User;
 import com.zippay.auth.repository.UserRepository;
 import com.zippay.charge.service.ChargeService;
+import com.zippay.ledger.domain.LedgerTransaction;
 import com.zippay.ledger.domain.LedgerTransactionType;
 import com.zippay.ledger.repository.LedgerReconciliationRepository;
 import com.zippay.ledger.repository.LedgerTransactionRepository;
+import com.zippay.outbox.repository.OutboxEventRepository;
 import com.zippay.transfer.service.TransferResult;
 import com.zippay.transfer.service.TransferService;
 import com.zippay.wallet.domain.Wallet;
@@ -52,6 +54,7 @@ class TransferConcurrencyTest {
     @Autowired WalletRepository walletRepository;
     @Autowired LedgerTransactionRepository ledgerTransactionRepository;
     @Autowired LedgerReconciliationRepository reconciliation;
+    @Autowired OutboxEventRepository outboxEventRepository;
 
     /**
      * A→B와 B→A가 엇갈리면, 락을 "보내는 지갑 먼저"로 잡을 때 서로 상대의 지갑을 기다리는 데드락이 난다.
@@ -191,8 +194,15 @@ class TransferConcurrencyTest {
 
         // 3. 원장의 송금 거래 수 = 실제로 실행된 송금 수 (재시도·실패는 기록을 늘리지 않는다)
         Set<Long> userIds = members.stream().map(Member::userId).collect(Collectors.toSet());
-        assertThat(ledgerTransactionRepository.findAll())
-                .filteredOn(tx -> tx.getType() == LedgerTransactionType.TRANSFER && userIds.contains(tx.getUserId()))
+        Set<Long> transferIds = ledgerTransactionRepository.findAll().stream()
+                .filter(tx -> tx.getType() == LedgerTransactionType.TRANSFER && userIds.contains(tx.getUserId()))
+                .map(LedgerTransaction::getId)
+                .collect(Collectors.toSet());
+        assertThat(transferIds).hasSize(normal);
+
+        // 4. outbox 이벤트도 실행된 송금마다 정확히 1건 (uk_outbox_transaction이 거래당 2건을 막는다)
+        assertThat(outboxEventRepository.findAll())
+                .filteredOn(e -> transferIds.contains(e.getTransactionId()))
                 .hasSize(normal);
         assertReconciled();
     }

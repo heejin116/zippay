@@ -4,8 +4,10 @@ import com.zippay.common.money.Currency;
 import com.zippay.ledger.domain.LedgerEntry;
 import com.zippay.ledger.domain.LedgerTransaction;
 import com.zippay.ledger.domain.LedgerTransactionType;
+import com.zippay.ledger.event.LedgerTransactionCompleted;
 import com.zippay.ledger.exception.InvalidLedgerTransactionException;
 import com.zippay.ledger.repository.LedgerTransactionRepository;
+import com.zippay.outbox.service.OutboxService;
 import com.zippay.wallet.domain.Wallet;
 import com.zippay.wallet.exception.WalletNotFoundException;
 import com.zippay.wallet.repository.WalletRepository;
@@ -27,11 +29,14 @@ public class LedgerService {
 
     private final LedgerTransactionRepository ledgerTransactionRepository;
     private final WalletRepository walletRepository;
+    private final OutboxService outboxService;
 
     public LedgerService(LedgerTransactionRepository ledgerTransactionRepository,
-                         WalletRepository walletRepository) {
+                         WalletRepository walletRepository,
+                         OutboxService outboxService) {
         this.ledgerTransactionRepository = ledgerTransactionRepository;
         this.walletRepository = walletRepository;
+        this.outboxService = outboxService;
     }
 
     /**
@@ -40,6 +45,7 @@ public class LedgerService {
      *   2. 지갑 통화 확인 → 잔액 변경 (Wallet.increase/decrease가 음수 잔액 거부)
      *   3. 변경 직후 잔액으로 balance_after를 채워 분개 생성
      *   4. LedgerTransaction.create()가 통화 일치·합 0·유형별 구성 검증 → 헤더+분개 한 번에 저장
+     *   5. 거래 완료 이벤트를 outbox에 저장 — 여기서 실패해도 1~4까지 전부 롤백된다
      * 같은 (user, idempotency_key)가 이미 커밋돼 있으면 4의 INSERT에서 UNIQUE 위반
      * → DataIntegrityViolationException → 전체 롤백. 재조회·응답 재생은 호출자(STEP 5)가 트랜잭션 밖에서 처리.
      */
@@ -67,7 +73,11 @@ public class LedgerService {
         LedgerTransaction transaction =
                 LedgerTransaction.create(userId, idempotencyKey, requestHash, type, currency, entries);
         // IDENTITY라 save() 시점에 헤더 INSERT → cascade로 분개 INSERT. wallets UPDATE는 커밋 직전 flush 때 나간다.
-        return ledgerTransactionRepository.save(transaction);
+        LedgerTransaction saved = ledgerTransactionRepository.save(transaction);
+
+        // 반드시 이 트랜잭션 안에서 저장한다: 커밋 뒤에 저장하면 그 사이 장애가 났을 때 거래만 남고 이벤트가 사라진다
+        outboxService.record(saved.getId(), LedgerTransactionCompleted.typeOf(saved), LedgerTransactionCompleted.from(saved));
+        return saved;
     }
 
     /**

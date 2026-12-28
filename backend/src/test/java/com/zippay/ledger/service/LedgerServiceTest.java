@@ -12,6 +12,7 @@ import com.zippay.ledger.domain.LedgerTransaction;
 import com.zippay.ledger.exception.InvalidLedgerTransactionException;
 import com.zippay.ledger.repository.LedgerReconciliationRepository;
 import com.zippay.ledger.repository.LedgerTransactionRepository;
+import com.zippay.outbox.service.OutboxService;
 import com.zippay.wallet.domain.Wallet;
 import com.zippay.wallet.exception.InsufficientBalanceException;
 import com.zippay.wallet.exception.WalletNotFoundException;
@@ -35,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, LedgerService.class, LedgerReconciliationRepository.class})
+@Import({TestcontainersConfiguration.class, LedgerService.class, OutboxService.class, LedgerReconciliationRepository.class})
 class LedgerServiceTest {
 
     static final String HASH = "0123456789abcdef".repeat(4);
