@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | eclipse-temurin | 21-jdk(빌드)·21-jre(실행) | OpenJDK GPL-2.0 with Classpath Exception, 이미지 정의 Apache-2.0 | https://github.com/adoptium/containers | backend 이미지 |
 | node | 22-alpine (빌드 단계만, 최종 이미지에 없음) | MIT | https://github.com/nodejs/docker-node | frontend 빌드 |
-| nginxinc/nginx-unprivileged | stable-alpine | 이미지 정의 Apache-2.0, nginx BSD-2-Clause | https://github.com/nginx/docker-nginx-unprivileged | frontend 이미지 |
+| nginx/nginx-unprivileged | stable-alpine | 이미지 정의 Apache-2.0, nginx BSD-2-Clause | https://github.com/nginx/docker-nginx-unprivileged | frontend 이미지 |
 | curlimages/curl | 8.11.1 | curl License(MIT 계열) | https://github.com/curl/curl-container | S4 외부 통신 점검용 임시 파드 |
 
 ## 2. 구축·검증에 사용한 도구 (결과물에 포함되지 않음)
