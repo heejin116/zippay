@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "infra/terraform/**"
+      - "infra/aws/**"
       - "infra/policy/**"
       - "infra/helm/**"
       - "infra/k8s/**"
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - "infra/terraform/**"
+      - "infra/aws/**"
       - "infra/policy/**"
       - "infra/helm/**"
       - "infra/k8s/**"
@@ -38,9 +40,13 @@ env:
 jobs:
   terraform:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [infra/terraform, infra/aws/bootstrap, infra/aws/dev, infra/aws/modules]
     defaults:
       run:
-        working-directory: infra/terraform
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -49,8 +55,10 @@ jobs:
       - name: fmt
         run: terraform fmt -check -recursive -diff
       - name: init (상태 저장소 없이, 프로바이더만)
+        if: matrix.dir != 'infra/aws/modules' # 모듈은 fmt만. validate는 dev가 모듈까지 함께 검사한다
         run: terraform init -backend=false -input=false
       - name: validate
+        if: matrix.dir != 'infra/aws/modules'
         run: terraform validate
 
   policy:
@@ -72,6 +80,8 @@ jobs:
           [ "$n" = 5 ] || { cat selftest.txt; exit 1; }
       - name: Terraform (Checkov 기본 + zippay 정책)
         run: checkov --compact --skip-download -d infra/terraform --framework terraform --external-checks-dir infra/policy/checkov
+      - name: Terraform AWS (Checkov 기본)
+        run: checkov --quiet --compact --skip-download -d infra/aws --framework terraform
       - name: Dockerfile
         run: checkov --quiet --compact --skip-download -f backend/Dockerfile -f frontend/Dockerfile --framework dockerfile
       - name: GitHub Actions
@@ -99,7 +109,7 @@ jobs:
         run: ./infra/scripts/install-trivy.sh
       - name: Trivy config (MEDIUM 이상이면 실패. LOW DS-0026 HEALTHCHECK은 K8s probe로 대체 — Dockerfile 주석에 사유)
         run: |
-          for t in infra/helm/zippay infra/k8s infra/terraform backend/Dockerfile frontend/Dockerfile; do
+          for t in infra/helm/zippay infra/k8s infra/terraform infra/aws backend/Dockerfile frontend/Dockerfile; do
             echo "### $t"
             trivy config --quiet --exit-code 1 --severity MEDIUM,HIGH,CRITICAL "$t"
           done
