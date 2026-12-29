@@ -76,6 +76,8 @@ resource "aws_vpc_security_group_egress_rule" "app_to_db" {
   to_port                      = 5432
 }
 
+# 이미지 다운로드·AWS API용. 상대 IP가 바뀌어 대역으로 좁힐 수 없고 443만 연다
+#trivy:ignore:AWS-0104
 resource "aws_vpc_security_group_egress_rule" "app_https" {
   security_group_id = aws_security_group.app.id
   description       = "Image pull and AWS APIs"

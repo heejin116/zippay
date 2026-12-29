@@ -1,6 +1,8 @@
 # 3계층 네트워크: 퍼블릭(ALB·NAT) → 앱(EKS) → DB(RDS)
 # "길이 있는가"는 이 파일(라우팅), "누가 지나갈 수 있는가"는 security_groups.tf가 정한다.
 
+# VPC 흐름 로그는 감사 로그 단계에서 추가 예정
+#trivy:ignore:AWS-0178
 resource "aws_vpc" "this" {
   #checkov:skip=CKV2_AWS_11:VPC Flow Logs는 감사 로그 단계(1/9~1/12)에서 추가한다
   cidr_block           = var.vpc_cidr

@@ -20,6 +20,8 @@ resource "aws_s3_bucket_versioning" "state" {
   }
 }
 
+# S3 관리 키(AES256)로 이미 암호화됨. 혼자 쓰는 상태 버킷이라 KMS 키 비용은 추가하지 않음
+#trivy:ignore:AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
 
