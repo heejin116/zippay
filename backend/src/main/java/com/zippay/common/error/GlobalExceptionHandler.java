@@ -19,6 +19,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -166,6 +168,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RecipientCannotReceiveException.class)
     public ResponseEntity<ApiError> handleRecipientCannotReceive(RecipientCannotReceiveException e) {
         return ResponseEntity.status(UNPROCESSABLE).body(new ApiError(UNPROCESSABLE, "RECIPIENT_CANNOT_RECEIVE", e.getMessage()));
+    }
+
+    // ---------- 락 대기 ----------
+
+    // 503: 지갑 락을 제한 시간 안에 얻지 못함 (데드락으로 중단된 경우 포함). 트랜잭션이 롤백돼 돈은 움직이지 않았으므로
+    // 같은 Idempotency-Key로 다시 보내면 된다. 클라이언트가 고칠 수 없는 서버 쪽 혼잡이라 4xx가 아니다 → 장애 지표에도 잡혀야 한다
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiError> handleLockTimeout(PessimisticLockingFailureException e) {
+        log.warn("지갑 락 획득 실패: {}", e.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(new ApiError(503, "WALLET_BUSY", "지금 처리 중인 거래가 많습니다. 잠시 후 다시 시도해주세요."));
     }
 
     // ---------- 기타 ----------
