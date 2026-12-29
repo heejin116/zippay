@@ -41,7 +41,7 @@ public class LedgerService {
 
     /**
      * 처리 순서 (전부 한 트랜잭션 — 중간에 실패하면 잔액 변경까지 전부 롤백):
-     *   1. 지갑 락: id 오름차순으로, 필요한 지갑을 처음에 한꺼번에 (데드락 방지)
+     *   1. 지갑 락: id 오름차순으로, 필요한 지갑을 처음에 한꺼번에 (데드락 방지). 1초 안에 못 얻으면 포기
      *   2. 지갑 통화 확인 → 잔액 변경 (Wallet.increase/decrease가 음수 잔액 거부)
      *   3. 변경 직후 잔액으로 balance_after를 채워 분개 생성
      *   4. LedgerTransaction.create()가 통화 일치·합 0·유형별 구성 검증 → 헤더+분개 한 번에 저장
@@ -56,6 +56,7 @@ public class LedgerService {
                                   LedgerTransactionType type,
                                   Currency currency,
                                   List<Posting> postings) {
+        walletRepository.limitLockWaitInCurrentTransaction();
         Map<Long, Wallet> wallets = lockWalletsInIdOrder(postings, currency);
 
         List<LedgerEntry> entries = new ArrayList<>();

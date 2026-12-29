@@ -58,7 +58,7 @@ class TransferConcurrencyTest {
 
     /**
      * A→B와 B→A가 엇갈리면, 락을 "보내는 지갑 먼저"로 잡을 때 서로 상대의 지갑을 기다리는 데드락이 난다.
-     * LedgerService.lockWalletsInIdOrder()의 .sorted()를 지우면 이 테스트가 deadlock detected로 실패해야 한다.
+     * LedgerService.lockWalletsInIdOrder()의 .sorted()를 지우면 이 테스트가 deadlock detected 또는 lock timeout으로 실패해야 한다.
      * 한 번은 운 좋게 비껴갈 수 있어 여러 라운드를 돌린다.
      */
     @Test

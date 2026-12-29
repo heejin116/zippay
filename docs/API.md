@@ -32,6 +32,7 @@
 | 미가입, 또는 받는 사람에게 해당 통화 지갑이 없음 (구분하지 않음) | 404 `RECIPIENT_NOT_FOUND` |
 | 보내는 지갑 잔액 부족 | 422 `INSUFFICIENT_BALANCE` |
 | 받는 지갑 보유 한도 초과 (이유는 밝히지 않음) | 422 `RECIPIENT_CANNOT_RECEIVE` |
+| 지갑 락을 1초 안에 얻지 못함 (충전도 같음). 돈은 움직이지 않았으므로 같은 키로 재시도 | 503 `WALLET_BUSY` + `Retry-After: 1` |
 
 ## 거래내역
 - 지갑 분개(WALLET) 1줄 = 내역 1줄. 잔액 캐시가 아니라 원장을 그대로 읽는다.

@@ -5,6 +5,7 @@ import com.zippay.TestcontainersConfiguration;
 import com.zippay.ledger.repository.LedgerReconciliationRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -13,6 +14,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.util.UUID;
 
 import static com.zippay.common.security.CookieBearerTokenResolver.ACCESS_TOKEN_COOKIE;
@@ -36,6 +40,7 @@ class TransferApiTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired LedgerReconciliationRepository reconciliation;
+    @Autowired DataSource dataSource;
 
     // ---------- 정상 ----------
 
@@ -152,6 +157,40 @@ class TransferApiTest {
                 .andExpect(jsonPath("$.code").value("INSUFFICIENT_BALANCE"));
         assertBalance(alice, "1000");
         assertBalance(bob, "0");
+        assertReconciled();
+    }
+
+    // ---------- 락 대기 제한 ----------
+
+    @Test
+    @Timeout(value = 20, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)   // 제한이 사라지면 영원히 기다리므로 테스트를 끊는다
+    void gives_up_when_wallet_lock_is_held_too_long_and_same_key_works_later() throws Exception {
+        Member alice = member("KRW", 10000);
+        Member bob = member("KRW", 0);
+        String key = key();
+
+        // 별도 커넥션이 bob의 지갑 행을 잠그고 놓지 않는다 = 멈춘 작업이 락을 쥔 상황
+        try (Connection holder = dataSource.getConnection()) {
+            holder.setAutoCommit(false);
+            try (PreparedStatement lock = holder.prepareStatement("select id from wallets where id = ? for update")) {
+                lock.setLong(1, bob.wallet);
+                lock.executeQuery();
+
+                transfer(alice, key, bob.email, "3000")
+                        .andExpect(status().isServiceUnavailable())
+                        .andExpect(header().string("Retry-After", "1"))
+                        .andExpect(jsonPath("$.code").value("WALLET_BUSY"));
+                assertBalance(alice, "10000");      // 락과 무관한 조회는 바로 된다
+            } finally {
+                holder.rollback();
+            }
+        }
+
+        transfer(alice, key, bob.email, "3000")
+                .andExpect(status().isCreated())
+                .andExpect(header().doesNotExist("Idempotent-Replayed"));   // 앞 요청은 아무것도 남기지 않았다
+        assertBalance(alice, "7000");
+        assertBalance(bob, "3000");
         assertReconciled();
     }
 

@@ -119,8 +119,11 @@ function TransferForm({ wallet }: { wallet: Wallet }) {
   const [amount, setAmount] = useState('')
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
   const transfer = useTransfer(wallet.id)
-  // 0 = 응답을 받지 못함. 4xx는 서버가 거절한 것이 확실하므로 제외한다
-  const outcomeUnknown = isApiError(transfer.error) && (transfer.error.status === 0 || transfer.error.status >= 500)
+  // 0 = 응답을 받지 못함. 4xx와 WALLET_BUSY는 돈이 움직이지 않은 것이 확실하므로 제외한다
+  const outcomeUnknown =
+    isApiError(transfer.error) &&
+    transfer.error.code !== 'WALLET_BUSY' &&
+    (transfer.error.status === 0 || transfer.error.status >= 500)
 
   const startNewIntent = () => {
     setIdempotencyKey(crypto.randomUUID())
