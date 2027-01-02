@@ -27,7 +27,6 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_security_group" "db" {
-  #checkov:skip=CKV2_AWS_5:RDS는 다음 단계에서 붙인다
   name        = "${var.name}-db"
   description = "App to PostgreSQL"
   vpc_id      = aws_vpc.this.id
