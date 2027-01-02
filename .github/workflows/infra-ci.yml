@@ -109,7 +109,7 @@ jobs:
         run: ./infra/scripts/install-trivy.sh
       - name: Trivy config (MEDIUM 이상이면 실패. LOW DS-0026 HEALTHCHECK은 K8s probe로 대체 — Dockerfile 주석에 사유)
         run: |
-          for t in infra/helm/zippay infra/k8s infra/terraform infra/aws backend/Dockerfile frontend/Dockerfile; do
-            echo "### $t"
+          for t in infra/helm/zippay infra/k8s infra/terraform infra/aws/bootstrap infra/aws/dev backend/Dockerfile frontend/Dockerfile; do
+          echo "### $t"
             trivy config --quiet --exit-code 1 --severity MEDIUM,HIGH,CRITICAL "$t"
           done
